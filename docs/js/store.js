@@ -5,6 +5,14 @@ import { calculateNextReview, mergeProgressRecord, nowIsoUtc } from './sm2.js';
 const STORAGE_SETTINGS_KEY = 'cet6_pwa_settings_v1';
 const STORAGE_PROGRESS_KEY = 'cet6_pwa_progress_v1';
 const STORAGE_META_KEY = 'cet6_pwa_meta_v1';
+const STORAGE_SESSION_KEY = 'cet6_pwa_session_v1';
+
+export function localDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 export const DEFAULT_SETTINGS = {
   theme: 'dark',
@@ -30,6 +38,9 @@ export class VocabStore {
     this.progress = this._loadProgress();
     this.meta = this._loadMeta();
     this._completedSincePush = 0;
+    this._pushTimer = null;
+    this._pushing = false;
+    this._pendingPush = false;
   }
 
   _loadSettings() {
@@ -93,6 +104,46 @@ export class VocabStore {
     try {
       localStorage.setItem(STORAGE_META_KEY, JSON.stringify(this.meta));
     } catch (_) {}
+  }
+
+  loadStudySession() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_SESSION_KEY) || 'null');
+      return raw && typeof raw === 'object' ? raw : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  saveStudySession(session) {
+    try {
+      if (!session) localStorage.removeItem(STORAGE_SESSION_KEY);
+      else localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(session));
+    } catch (_) {}
+  }
+
+  isWordStudiedForFuture(wordId) {
+    const p = this.progress[wordId];
+    if (!p || !p.next_review_at) return false;
+    return Number(p.repetitions || 0) >= 1 && p.next_review_at > nowIsoUtc();
+  }
+
+  getTodayCompletedIds() {
+    const today = localDateKey();
+    const nowIso = nowIsoUtc();
+    const list = [];
+    for (const [wid, p] of Object.entries(this.progress)) {
+      if (!p || !p.updated_at) continue;
+      if (Number(p.repetitions || 0) < 1) continue;
+      if (!p.next_review_at || p.next_review_at <= nowIso) continue;
+      const dt = new Date(p.updated_at);
+      if (Number.isNaN(dt.getTime())) continue;
+      if (localDateKey(dt) === today && this.wordsById.has(wid)) {
+        list.push({ wid, ts: dt.getTime() });
+      }
+    }
+    list.sort((a, b) => a.ts - b.ts);
+    return list.map((x) => x.wid);
   }
 
   loadDataset(dataset) {
@@ -378,16 +429,21 @@ export class VocabStore {
     }
   }
 
-  async pushDirtyProgress() {
+  async pushDirtyProgress({ keepalive = false } = {}) {
     if (this.effectiveSyncMode() !== 'supabase') {
       this._completedSincePush = 0;
       return { ok: true, mode: 'local', pushed: 0, message: '当前为本地模式，进度已安全保存在本机浏览器中。' };
+    }
+    if (this._pushing && !keepalive) {
+      this._pendingPush = true;
+      return { ok: true, mode: 'supabase', pushed: 0, message: '正在后台同步中...' };
     }
     const dirty = Object.values(this.progress).filter((p) => p.dirty);
     if (!dirty.length) {
       this._completedSincePush = 0;
       return { ok: true, mode: 'supabase', pushed: 0, message: '本地进度已是最新，无需推送。' };
     }
+    this._pushing = true;
     try {
       const url = `${this.settings.supabase_url}/rest/v1/user_progress?on_conflict=user_id,word_id`;
       const payload = dirty.map((p) => ({
@@ -404,6 +460,7 @@ export class VocabStore {
         method: 'POST',
         headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
         body: JSON.stringify(payload),
+        keepalive: Boolean(keepalive),
       });
       if (!resp.ok) throw new Error(await this._formatHttpError(resp));
       for (const p of dirty) {
@@ -416,6 +473,12 @@ export class VocabStore {
       return { ok: true, mode: 'supabase', pushed: payload.length, message: `已推送 ${payload.length} 条学习进度到云端` };
     } catch (err) {
       return { ok: false, mode: 'supabase', pushed: 0, message: `推送云端失败：${err.message}` };
+    } finally {
+      this._pushing = false;
+      if (this._pendingPush) {
+        this._pendingPush = false;
+        this.pushDirtyProgress();
+      }
     }
   }
 
@@ -436,12 +499,22 @@ export class VocabStore {
 
   notifyWordReviewed(onDone) {
     this._completedSincePush += 1;
-    if (this.effectiveSyncMode() === 'supabase' && this._completedSincePush >= this.settings.sync_batch_size) {
+    if (this.effectiveSyncMode() !== 'supabase') return false;
+    if (this._pushTimer) {
+      clearTimeout(this._pushTimer);
+      this._pushTimer = null;
+    }
+    if (this._completedSincePush >= this.settings.sync_batch_size) {
       this._completedSincePush = 0;
       this.pushDirtyProgress().then((res) => onDone && onDone(res));
       return true;
     }
-    return false;
+    // Debounced auto-push after 1.2s so even 1-9 reviewed words sync promptly across devices
+    this._pushTimer = setTimeout(() => {
+      this._pushTimer = null;
+      this.pushDirtyProgress().then((res) => onDone && onDone(res));
+    }, 1200);
+    return true;
   }
 
   exportBackupJson() {

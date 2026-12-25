@@ -12,7 +12,7 @@ import {
 } from './diff.js';
 import { analyzeMorphology, renderMorphologyHtml, setMorphologyData } from './morphology.js';
 import { previewIntervals, Rating } from './sm2.js';
-import { VocabStore } from './store.js';
+import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
@@ -191,23 +191,164 @@ function buildConfusionPointHtml(word, group) {
 }
 
 // --- 1. TODAY STUDY VIEW ---
-function reloadStudyQueue(autoSpeak = false) {
-  const raw = store.getStudyQueue(store.settings.daily_new_limit);
-  const seen = new Set();
-  studyState.queue = [];
-  for (const w of raw) {
-    if (!seen.has(w.word_id)) {
-      seen.add(w.word_id);
-      studyState.queue.push(w);
+function persistStudySession() {
+  const batchSize = store.settings.daily_new_limit;
+  let queueIds = studyState.queue.map((w) => w.word_id);
+  const completedSet = new Set(studyState.completedIds);
+  const requeueIds = new Set();
+  const historyList = studyState.history.map((h) => ({
+    word_id: h.word.word_id,
+    prevProgress: h.prevProgress,
+    rating: h.rating,
+  }));
+
+  // If user closes mid-feedback screen, persist the already-recorded rating cleanly
+  if (studyState.feedbackActive && studyState.pendingFeedbackEntry && studyState.queue.length) {
+    const cur = studyState.pendingFeedbackEntry;
+    if (studyState.pendingRequeueWord) {
+      // FORGET: keep word in queue so user retries it on next open
+      completedSet.delete(cur.word.word_id);
+      requeueIds.add(cur.word.word_id);
+    } else {
+      // FUZZY: already recorded as studied -> advance past it in saved snapshot
+      queueIds = queueIds.slice(1);
+      completedSet.add(cur.word.word_id);
+      historyList.push({
+        word_id: cur.word.word_id,
+        prevProgress: cur.prevProgress,
+        rating: cur.rating,
+      });
     }
   }
+
+  // Track any forgotten words still waiting in queue so reload won't treat them as completed
+  for (const h of studyState.history) {
+    if (h.rating === Rating.FORGET && queueIds.includes(h.word.word_id) && !completedSet.has(h.word.word_id)) {
+      requeueIds.add(h.word.word_id);
+    }
+  }
+
+  store.saveStudySession({
+    date: localDateKey(),
+    batchSize,
+    initialTotal: studyState.initialTotal,
+    queueIds,
+    completedIds: Array.from(completedSet),
+    requeueIds: Array.from(requeueIds),
+    history: historyList,
+  });
+}
+
+function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
+  const batchSize = store.settings.daily_new_limit;
+  const today = localDateKey();
+
+  studyState.queue = [];
   studyState.history = [];
   studyState.completedIds.clear();
-  studyState.initialTotal = studyState.queue.length;
+  studyState.initialTotal = 0;
   studyState.feedbackActive = false;
   studyState.pendingFeedbackEntry = null;
   studyState.pendingRequeueWord = null;
+
+  let restored = false;
+  if (!forceNew) {
+    const saved = store.loadStudySession();
+    if (saved && saved.date === today && Number(saved.batchSize) === batchSize && Array.isArray(saved.queueIds)) {
+      const requeueSet = new Set(saved.requeueIds || []);
+      const completedSet = new Set((saved.completedIds || []).filter((id) => store.wordsById.has(id)));
+      const seen = new Set();
+      const restoredQueue = [];
+
+      for (const wid of saved.queueIds) {
+        if (seen.has(wid)) continue;
+        const w = store.wordsById.get(wid);
+        if (!w) continue;
+        seen.add(wid);
+        // If another device already completed this word via cloud sync, advance past it automatically
+        if (!requeueSet.has(wid) && store.isWordStudiedForFuture(wid)) {
+          completedSet.add(wid);
+        } else {
+          restoredQueue.push(w);
+        }
+      }
+
+      const restoredHistory = [];
+      for (const h of saved.history || []) {
+        const w = h && store.wordsById.get(h.word_id);
+        if (w) {
+          restoredHistory.push({
+            word: w,
+            prevProgress: h.prevProgress || null,
+            rating: h.rating,
+          });
+        }
+      }
+
+      studyState.queue = restoredQueue;
+      studyState.completedIds = completedSet;
+      studyState.history = restoredHistory;
+      studyState.initialTotal = Math.max(Number(saved.initialTotal) || 0, completedSet.size + restoredQueue.length);
+      restored = true;
+    } else {
+      // No local saved session today (e.g. second device after Supabase sync): resume partial daily batch
+      const todayDone = store.getTodayCompletedIds();
+      const partial = todayDone.length % batchSize;
+      if (partial > 0) {
+        const recentDone = todayDone.slice(-partial);
+        recentDone.forEach((id) => studyState.completedIds.add(id));
+        const remRaw = store.getStudyQueue(Math.max(1, batchSize - partial));
+        const seen = new Set(recentDone);
+        for (const w of remRaw) {
+          if (!seen.has(w.word_id)) {
+            seen.add(w.word_id);
+            studyState.queue.push(w);
+          }
+        }
+        studyState.initialTotal = studyState.completedIds.size + studyState.queue.length;
+        restored = true;
+      }
+    }
+  }
+
+  if (!restored) {
+    const raw = store.getStudyQueue(batchSize);
+    const seen = new Set();
+    for (const w of raw) {
+      if (!seen.has(w.word_id)) {
+        seen.add(w.word_id);
+        studyState.queue.push(w);
+      }
+    }
+    studyState.initialTotal = studyState.queue.length;
+  }
+
+  persistStudySession();
   showCurrentStudyWord(autoSpeak);
+}
+
+function reconcileStudyQueueAfterPull() {
+  // If user hasn't started reviewing in this tab yet, safely rebuild/resume with remote progress
+  if (studyState.history.length === 0 && !studyState.feedbackActive) {
+    reloadStudyQueue(false, { forceNew: false });
+    return;
+  }
+  // Mid-session: silently advance past future words already completed on another device
+  if (studyState.queue.length > 1) {
+    const head = studyState.queue[0];
+    const kept = [head];
+    for (let i = 1; i < studyState.queue.length; i += 1) {
+      const w = studyState.queue[i];
+      if (store.isWordStudiedForFuture(w.word_id)) {
+        studyState.completedIds.add(w.word_id);
+      } else {
+        kept.push(w);
+      }
+    }
+    studyState.queue = kept;
+    persistStudySession();
+    updateStudyProgressBar();
+  }
 }
 
 function updateStudyProgressBar() {
@@ -338,8 +479,11 @@ function rateCurrentStudyWord(rating) {
   const prevSnapshot = store.getProgress(current.word_id);
   store.recordReview(current.word_id, rating);
 
+  if (store.effectiveSyncMode() === 'supabase') {
+    $('study-sync-hint').textContent = '同步中...';
+  }
   store.notifyWordReviewed((res) => {
-    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '本地离线模式';
+    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
     if (currentPage === 'sync') refreshSyncView();
   });
 
@@ -355,12 +499,13 @@ function rateCurrentStudyWord(rating) {
     $('btn-reveal-answer').classList.add('hidden');
     studyState.compareExpanded = false;
     $('study-compare-panel').classList.add('hidden');
-    $('btn-toggle-compare').textContent = '展开易混词对比 (C)';
+    $('btn-toggle-compare').innerHTML = '展开易混词对比<span class="hide-mobile"> (C)</span>';
 
     const hasGroup = Boolean(studyState.currentGroup && studyState.currentGroup.words.length >= 2);
     $('btn-fb-contrast').classList.toggle('hidden', !hasGroup);
     $('study-rate-bar').classList.add('hidden');
     $('study-feedback-bar').classList.remove('hidden');
+    persistStudySession();
     updateStudyProgressBar();
     return;
   }
@@ -369,6 +514,7 @@ function rateCurrentStudyWord(rating) {
   const finished = studyState.queue.shift();
   studyState.history.push({ word: finished, prevProgress: prevSnapshot, rating: Rating.KNOW });
   studyState.completedIds.add(finished.word_id);
+  persistStudySession();
   showCurrentStudyWord(true);
 }
 
@@ -392,8 +538,10 @@ function advanceFromFeedback() {
     studyState.completedIds.add(finished.word_id);
   }
 
+  studyState.feedbackActive = false;
   studyState.pendingFeedbackEntry = null;
   studyState.pendingRequeueWord = null;
+  persistStudySession();
   showCurrentStudyWord(true);
 }
 
@@ -405,6 +553,7 @@ function goPreviousWord() {
     const cur = studyState.pendingFeedbackEntry;
     store.restoreProgress(cur.word.word_id, cur.prevProgress);
     studyState.completedIds.delete(cur.word.word_id);
+    studyState.feedbackActive = false;
     studyState.pendingFeedbackEntry = null;
     studyState.pendingRequeueWord = null;
   }
@@ -414,6 +563,7 @@ function goPreviousWord() {
   studyState.completedIds.delete(prev.word.word_id);
   studyState.queue = studyState.queue.filter((w) => w.word_id !== prev.word.word_id);
   studyState.queue.unshift(prev.word);
+  persistStudySession();
   showCurrentStudyWord(true);
 }
 
@@ -776,7 +926,7 @@ function saveSettingsFromForm(showHint = true) {
   applyTheme(saved.theme);
   tts.configure({ ttsRate: saved.tts_rate, ttsPauseSec: saved.tts_pause_sec });
   if (saved.daily_new_limit !== prevLimit) {
-    reloadStudyQueue(false);
+    reloadStudyQueue(false, { forceNew: true });
   }
   refreshSyncView();
   if (showHint) {
@@ -822,7 +972,7 @@ function wireEvents() {
   $('btn-rate-know').addEventListener('click', () => rateCurrentStudyWord(Rating.KNOW));
   $('btn-fb-contrast').addEventListener('click', playStudyGroupContrast);
   $('btn-fb-next').addEventListener('click', advanceFromFeedback);
-  $('btn-next-batch').addEventListener('click', () => reloadStudyQueue(true));
+  $('btn-next-batch').addEventListener('click', () => reloadStudyQueue(true, { forceNew: true }));
   $('btn-done-quiz').addEventListener('click', () => openQuiz(store.orderedGroups, 'cloze'));
 
   // Lookup view controls
@@ -845,7 +995,12 @@ function wireEvents() {
     if (!lookupState.selectedWord) return;
     store.scheduleForToday(lookupState.selectedWord.word_id);
     $('lookup-feedback').textContent = `已将「${lookupState.selectedWord.word}」加入今日复习队列。`;
-    reloadStudyQueue(false);
+    if (!studyState.queue.some((w) => w.word_id === lookupState.selectedWord.word_id)) {
+      studyState.queue.push(lookupState.selectedWord);
+      studyState.initialTotal = Math.max(studyState.initialTotal, studyState.completedIds.size + studyState.queue.length);
+      persistStudySession();
+      updateStudyProgressBar();
+    }
   });
 
   // Confusable notebook controls
@@ -898,9 +1053,9 @@ function wireEvents() {
     $('sync-status-msg').textContent = busyText;
     const res = await fn();
     $('sync-status-msg').textContent = res.message;
-    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '离线本地模式';
+    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
     refreshSyncView();
-    if (res.pulled > 0) reloadStudyQueue(false);
+    if (res.pulled > 0) reconcileStudyQueueAfterPull();
   };
   $('btn-sync-bi').addEventListener('click', () => runSync(() => store.syncBidirectional(), '正在双向同步...'));
   $('btn-sync-pull').addEventListener('click', () => runSync(() => store.pullProgress(), '正在拉取云端进度...'));
@@ -924,7 +1079,7 @@ function wireEvents() {
       const merged = store.importBackupJson(text);
       $('sync-status-msg').textContent = `已导入并合并 ${merged} 条较新学习进度。`;
       refreshSyncView();
-      reloadStudyQueue(false);
+      reconcileStudyQueueAfterPull();
     } catch (err) {
       $('sync-status-msg').textContent = `导入失败：${err.message}`;
     }
@@ -1022,12 +1177,17 @@ function wireEvents() {
     }
   });
 
-  // Flush dirty progress cleanly when mobile tab backgrounds
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && store.effectiveSyncMode() === 'supabase') {
-      store.pushDirtyProgress();
+  // Flush dirty progress reliably with keepalive when mobile tab/PWA backgrounds or closes
+  const flushOnLeave = () => {
+    persistStudySession();
+    if (store.effectiveSyncMode() === 'supabase') {
+      store.pushDirtyProgress({ keepalive: true });
     }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushOnLeave();
   });
+  window.addEventListener('pagehide', flushOnLeave);
 }
 
 // --- Bootstrap ---
@@ -1055,8 +1215,9 @@ async function init() {
     if (store.effectiveSyncMode() === 'supabase') {
       $('study-sync-hint').textContent = '同步云端进度...';
       store.pullProgress().then((res) => {
-        $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '离线本地模式';
-        if (res.pulled > 0) reloadStudyQueue(false);
+        $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+        refreshSyncView();
+        if (res.pulled > 0) reconcileStudyQueueAfterPull();
       });
     } else {
       $('study-sync-hint').textContent = '本地离线模式';

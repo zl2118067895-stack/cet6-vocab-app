@@ -136,7 +136,6 @@ html, body {
   left: 0;
   display: flex;
   width: 100%;
-  height: 100%;
   background: var(--bg);
   overflow: hidden;
 }
@@ -906,7 +905,7 @@ button {
 @media (max-width: 767px) {
   .app-shell {
     flex-direction: column;
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
   }
   .sidebar {
     order: 2;
@@ -917,7 +916,7 @@ button {
     justify-content: space-around;
     border-right: none;
     border-top: 1px solid var(--border);
-    padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 4px max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px));
     gap: 2px;
     z-index: 20;
   }
@@ -925,10 +924,10 @@ button {
     flex: 1;
     min-width: 0;
     max-width: 76px;
-    height: 48px;
+    height: 46px;
     font-size: 11px;
     gap: 2px;
-    padding: 4px 2px;
+    padding: 3px 2px;
   }
   .nav-btn svg {
     width: 18px;
@@ -941,7 +940,7 @@ button {
     width: 100%;
   }
   .view {
-    padding: 8px 12px 12px;
+    padding: 10px 12px 10px;
     gap: 8px;
   }
   .study-meta {
@@ -1157,5 +1156,17 @@ button {
   }
   .hide-mobile {
     display: none !important;
+  }
+}
+
+/* Fix iOS standalone Home Screen PWA bottom dead-space chin bug (height: 100% falls short by status-bar height) */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body {
+    height: 100vh;
+    min-height: 100vh;
+  }
+  .app-shell {
+    height: 100vh;
+    bottom: auto;
   }
 }

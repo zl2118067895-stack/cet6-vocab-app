@@ -235,9 +235,36 @@ export class VocabStore {
   }
 
   restoreProgress(wordId, snapshot) {
-    if (!snapshot) delete this.progress[wordId];
-    else this.progress[wordId] = { ...snapshot };
+    const prevRec = this.progress[wordId];
+    const wasSynced = Boolean(prevRec && !prevRec.dirty);
+    if (!snapshot) {
+      delete this.progress[wordId];
+    } else {
+      this.progress[wordId] = {
+        ...snapshot,
+        updated_at: nowIsoUtc(),
+        dirty: true,
+      };
+    }
     this._saveProgress();
+    // If undoing a newly-learned word that had already been synced to Supabase, remove it remotely too
+    if (!snapshot && wasSynced && this.effectiveSyncMode() === 'supabase') {
+      this.deleteRemoteProgressWord(wordId);
+    }
+  }
+
+  async deleteRemoteProgressWord(wordId) {
+    if (this.effectiveSyncMode() !== 'supabase' || !wordId) return;
+    try {
+      const uid = encodeURIComponent(this.settings.user_id);
+      const wid = encodeURIComponent(wordId);
+      const url = `${this.settings.supabase_url}/rest/v1/user_progress?user_id=eq.${uid}&word_id=eq.${wid}`;
+      await fetch(url, {
+        method: 'DELETE',
+        headers: this._supabaseHeaders({ Prefer: 'return=minimal' }),
+        keepalive: true,
+      });
+    } catch (_) {}
   }
 
   incrementWrongCount(wordId) {

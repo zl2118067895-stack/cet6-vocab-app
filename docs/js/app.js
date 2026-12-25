@@ -283,6 +283,7 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
       }
 
       const restoredHistory = [];
+      const historyIds = new Set();
       for (const h of saved.history || []) {
         const w = h && store.wordsById.get(h.word_id);
         if (w) {
@@ -291,7 +292,25 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
             prevProgress: h.prevProgress || null,
             rating: h.rating,
           });
+          historyIds.add(w.word_id);
         }
+      }
+      // Ensure every completed word in this round (including cloud-synced ones) is reachable via "← 上一词"
+      const missingCompleted = Array.from(completedSet)
+        .filter((wid) => !historyIds.has(wid))
+        .map((wid) => ({
+          wid,
+          w: store.wordsById.get(wid),
+          ts: String((store.getProgress(wid) || {}).updated_at || ''),
+        }))
+        .filter((x) => Boolean(x.w))
+        .sort((a, b) => a.ts.localeCompare(b.ts));
+      for (const item of missingCompleted) {
+        restoredHistory.push({
+          word: item.w,
+          prevProgress: null,
+          rating: Rating.KNOW,
+        });
       }
 
       studyState.queue = restoredQueue;
@@ -305,7 +324,13 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
       const partial = todayDone.length % batchSize;
       if (partial > 0) {
         const recentDone = todayDone.slice(-partial);
-        recentDone.forEach((id) => studyState.completedIds.add(id));
+        recentDone.forEach((id) => {
+          studyState.completedIds.add(id);
+          const w = store.wordsById.get(id);
+          if (w) {
+            studyState.history.push({ word: w, prevProgress: null, rating: Rating.KNOW });
+          }
+        });
         const remRaw = store.getStudyQueue(Math.max(1, batchSize - partial));
         const seen = new Set(recentDone);
         for (const w of remRaw) {
@@ -353,6 +378,9 @@ function reconcileStudyQueueAfterPull() {
     const completedElsewhere = Boolean(p && !p.dirty && store.isWordStudiedForFuture(w.word_id));
     if (completedElsewhere) {
       studyState.completedIds.add(w.word_id);
+      if (!studyState.history.some((h) => h.word.word_id === w.word_id)) {
+        studyState.history.push({ word: w, prevProgress: null, rating: Rating.KNOW });
+      }
       changed = true;
     } else {
       kept.push(w);
@@ -586,6 +614,12 @@ function goPreviousWord() {
 
   const prev = studyState.history.pop();
   store.restoreProgress(prev.word.word_id, prev.prevProgress);
+  if (prev.prevProgress && store.effectiveSyncMode() === 'supabase') {
+    store.notifyWordReviewed((res) => {
+      $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
+      if (currentPage === 'sync') refreshSyncView();
+    });
+  }
   studyState.completedIds.delete(prev.word.word_id);
   studyState.queue = studyState.queue.filter((w) => w.word_id !== prev.word.word_id);
   studyState.queue.unshift(prev.word);

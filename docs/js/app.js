@@ -1,0 +1,1052 @@
+// Main interactive controller for the Mobile + Desktop CET-6 Confusable Vocab PWA
+
+import {
+  describePronunciationContrast,
+  diffIpaGroup,
+  diffSpellingGroup,
+  escapeHtml,
+  highlightWordsInText,
+  isHomophonePair,
+  maskWordInSentence,
+  renderSegmentsHtml,
+} from './diff.js';
+import { analyzeMorphology, renderMorphologyHtml, setMorphologyData } from './morphology.js';
+import { previewIntervals, Rating } from './sm2.js';
+import { VocabStore } from './store.js';
+import { WebTTSEngine } from './tts.js';
+
+const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
+
+const store = new VocabStore();
+const tts = new WebTTSEngine();
+
+// Global navigation & study state
+let currentPage = 'study';
+const studyState = {
+  queue: [],
+  history: [], // [{ word, prevProgress, rating }]
+  completedIds: new Set(),
+  initialTotal: 0,
+  currentWord: null,
+  currentGroup: null,
+  answerRevealed: false,
+  compareExpanded: false,
+  feedbackActive: false,
+  pendingFeedbackEntry: null,
+  pendingRequeueWord: null,
+};
+
+const lookupState = {
+  results: [],
+  selectedWord: null,
+  selectedGroup: null,
+  compareExpanded: false,
+};
+
+const confState = {
+  filter: 'all',
+  groups: [],
+  visibleLimit: 80,
+  selectedGroup: null,
+};
+
+const quizState = {
+  open: false,
+  mode: 'cloze',
+  groups: [],
+  questions: [],
+  index: 0,
+  answered: false,
+  correct: 0,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#1E1E1E' : '#F8F9FA');
+}
+
+// --- Reusable Confusable Comparison Panel Renderer ---
+function renderComparePanel(containerEl, group, anchorWordId, { showQuizBtn = true } = {}) {
+  if (!group || !group.words || group.words.length < 2) {
+    containerEl.innerHTML = '';
+    containerEl.classList.add('hidden');
+    return;
+  }
+
+  const words = group.words;
+  const anchorIdx = anchorWordId ? words.findIndex((w) => w.word_id === anchorWordId) : -1;
+  const spDiffs = diffSpellingGroup(words.map((w) => w.word), anchorIdx >= 0 ? anchorIdx : null);
+  const ipaDiffs = diffIpaGroup(words.map((w) => w.ipa), anchorIdx >= 0 ? anchorIdx : null);
+  const allHomophones = words.slice(1).every((w) => isHomophonePair(words[0].ipa, w.ipa));
+  const contrastNote = describePronunciationContrast(words.map((w) => [w.word, w.ipa]));
+  const ctype = group.confusion_type || 'visual';
+
+  const cardsHtml = words
+    .map((w, idx) => {
+      const spHtml = renderSegmentsHtml(spDiffs[idx], 'spelling', false);
+      const ipHtml = w.ipa ? renderSegmentsHtml(ipaDiffs[idx], 'ipa', true) : '';
+      const posPrefix = w.pos ? `${escapeHtml(w.pos)} ` : '';
+      return `
+        <div class="compare-word-card" data-card-wid="${escapeHtml(w.word_id)}">
+          <div class="compare-card-top">
+            <span class="compare-card-word">${spHtml}${idx === anchorIdx ? ' <span class="cp-cur">(当前)</span>' : ''}</span>
+            <button class="icon-ghost-btn" data-speak-word="${escapeHtml(w.word)}" data-speak-wid="${escapeHtml(w.word_id)}" title="朗读 ${escapeHtml(w.word)}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+          ${ipHtml ? `<div class="compare-card-ipa">${ipHtml}</div>` : ''}
+          <div class="compare-card-mean">${posPrefix}${escapeHtml(w.meaning)}</div>
+          ${w.mnemonic ? `<div class="compare-card-mnem">${escapeHtml(w.mnemonic)}</div>` : ''}
+        </div>`;
+    })
+    .join('');
+
+  containerEl.innerHTML = `
+    <div class="compare-header">
+      <span class="type-pill type-${ctype}">${TYPE_LABELS[ctype] || '形近'}</span>
+      ${allHomophones ? '<span class="type-pill type-phonetic">完全同音</span>' : ''}
+      <span class="subtle-text">暖色=拼写差异 · 蓝色=美式读音/重音差异</span>
+      <div class="compare-header-actions">
+        <button class="ghost-btn" data-action="play-group">▶ 加重对比连读 (P)</button>
+        ${showQuizBtn ? '<button class="ghost-btn" data-action="quiz-group">专项测验</button>' : ''}
+      </div>
+    </div>
+    ${group.tip ? `<div class="muted-text">${escapeHtml(group.tip)}</div>` : ''}
+    ${contrastNote ? `<div class="compare-contrast-banner">${escapeHtml(contrastNote)}</div>` : ''}
+    <div class="compare-grid">${cardsHtml}</div>
+  `;
+
+  containerEl.querySelectorAll('[data-speak-word]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tts.speakWord(btn.dataset.speakWord, btn.dataset.speakWid, false);
+    });
+  });
+
+  const playBtn = containerEl.querySelector('[data-action="play-group"]');
+  if (playBtn) {
+    playBtn.addEventListener('click', () => playConfusableGroup(group));
+  }
+  const quizBtn = containerEl.querySelector('[data-action="quiz-group"]');
+  if (quizBtn) {
+    quizBtn.addEventListener('click', () => openQuiz([group], 'cloze'));
+  }
+}
+
+function playConfusableGroup(group) {
+  if (!group || !group.words || !group.words.length) return;
+  tts.speakSequence(group.words, { emphasized: true });
+}
+
+function updateActiveSpeakingCard(wordId) {
+  document.querySelectorAll('.compare-word-card').forEach((card) => {
+    card.classList.toggle('speaking', Boolean(wordId) && card.dataset.cardWid === wordId);
+  });
+}
+
+// --- Highlighted Confusion Points HTML inside Detail Card ---
+function buildConfusionPointHtml(word, group) {
+  const blocks = [];
+  const wordHtmlMap = {};
+
+  if (group && group.words && group.words.length >= 2) {
+    const words = group.words;
+    const anchorIdx = words.findIndex((w) => w.word_id === word.word_id);
+    const spDiffs = diffSpellingGroup(words.map((w) => w.word), anchorIdx >= 0 ? anchorIdx : null);
+    const ipaDiffs = diffIpaGroup(words.map((w) => w.ipa), anchorIdx >= 0 ? anchorIdx : null);
+    const ctype = group.confusion_type || 'visual';
+
+    const chips = words.map((entry, idx) => {
+      const spHtml = renderSegmentsHtml(spDiffs[idx], 'spelling', false);
+      wordHtmlMap[entry.word.toLowerCase()] = `<strong>${spHtml}</strong>`;
+      const ipHtml = entry.ipa ? renderSegmentsHtml(ipaDiffs[idx], 'ipa', true) : '';
+      const shortMean = (entry.meaning || '').split('；')[0].split(';')[0].slice(0, 10);
+      if (idx === anchorIdx) {
+        return `<span class="cp-word is-anchor">${spHtml}</span>${ipHtml ? ` <span class="cp-ipa">${ipHtml}</span>` : ''}<span class="cp-cur"> (当前)</span>`;
+      }
+      return `<span class="cp-word">${spHtml}</span>${ipHtml ? ` <span class="cp-ipa">${ipHtml}</span>` : ''}${shortMean ? ` <span class="cp-mean">${escapeHtml(shortMean)}</span>` : ''}`;
+    });
+
+    blocks.push(
+      `<div class="cp-head"><span class="type-pill type-${ctype}">${TYPE_LABELS[ctype] || '形近'}</span> &nbsp; ${chips.join(' &nbsp;·&nbsp; ')}</div>`
+    );
+
+    const contrastNote = describePronunciationContrast(words.map((w) => [w.word, w.ipa]));
+    if (contrastNote) {
+      blocks.push(`<div class="cp-contrast">${escapeHtml(contrastNote)}</div>`);
+    }
+    if (group.tip) {
+      blocks.push(`<div class="cp-line"><strong>核心区别：</strong>${highlightWordsInText(group.tip, wordHtmlMap)}</div>`);
+    }
+  }
+
+  if (word.mnemonic) {
+    blocks.push(`<div class="cp-line"><strong>本词口诀：</strong>${highlightWordsInText(word.mnemonic, wordHtmlMap)}</div>`);
+  }
+  return blocks.join('');
+}
+
+// --- 1. TODAY STUDY VIEW ---
+function reloadStudyQueue(autoSpeak = false) {
+  const raw = store.getStudyQueue(store.settings.daily_new_limit);
+  const seen = new Set();
+  studyState.queue = [];
+  for (const w of raw) {
+    if (!seen.has(w.word_id)) {
+      seen.add(w.word_id);
+      studyState.queue.push(w);
+    }
+  }
+  studyState.history = [];
+  studyState.completedIds.clear();
+  studyState.initialTotal = studyState.queue.length;
+  studyState.feedbackActive = false;
+  studyState.pendingFeedbackEntry = null;
+  studyState.pendingRequeueWord = null;
+  showCurrentStudyWord(autoSpeak);
+}
+
+function updateStudyProgressBar() {
+  const total = Math.max(1, studyState.initialTotal);
+  const done = Math.min(studyState.completedIds.size, total);
+  const rem = studyState.queue.length;
+  $('study-progress-fill').style.width = `${Math.round((done / total) * 100)}%`;
+  $('study-progress-text').textContent = `已完成 ${done} · 剩余 ${rem} 词`;
+  $('btn-prev-top').disabled = studyState.history.length === 0;
+  $('btn-fb-prev').disabled = studyState.history.length === 0;
+}
+
+function showCurrentStudyWord(autoSpeak = true) {
+  tts.stop();
+  studyState.answerRevealed = false;
+  studyState.compareExpanded = false;
+  studyState.feedbackActive = false;
+  studyState.pendingFeedbackEntry = null;
+  studyState.pendingRequeueWord = null;
+
+  $('study-feedback-bar').classList.add('hidden');
+  $('study-scroll').scrollTop = 0;
+
+  if (!studyState.queue.length) {
+    studyState.currentWord = null;
+    studyState.currentGroup = null;
+    $('study-card').classList.add('hidden');
+    $('study-rate-bar').classList.add('hidden');
+    $('study-done-card').classList.remove('hidden');
+    updateStudyProgressBar();
+    return;
+  }
+
+  $('study-done-card').classList.add('hidden');
+  $('study-card').classList.remove('hidden');
+  $('study-rate-bar').classList.remove('hidden');
+
+  const word = studyState.queue[0];
+  const group = store.getGroupForWord(word.word_id);
+  studyState.currentWord = word;
+  studyState.currentGroup = group;
+
+  $('study-word').textContent = word.word;
+  $('study-ipa').textContent = word.ipa;
+  $('study-us-tag').classList.toggle('hidden', !word.ipa);
+
+  const posChip = word.pos ? `<span class="pos-chip">${escapeHtml(word.pos)}</span>` : '';
+  $('study-meaning').innerHTML = `${posChip}${escapeHtml(word.meaning || '（暂无释义）')}`;
+  $('study-example').textContent = word.example || '';
+  $('study-example').classList.toggle('hidden', !word.example);
+  $('study-example-cn').textContent = word.example_cn || '';
+  $('study-example-cn').classList.toggle('hidden', !word.example_cn);
+
+  const cpHtml = buildConfusionPointHtml(word, group);
+  $('study-cp-body').innerHTML = cpHtml;
+  $('study-cp-box').classList.toggle('hidden', !cpHtml);
+
+  const morph = analyzeMorphology(word.word, word.pos, word.meaning, word.mnemonic);
+  $('study-morph-body').innerHTML = renderMorphologyHtml(morph);
+
+  $('study-answer').classList.add('hidden');
+  $('study-analysis').classList.add('hidden');
+  $('btn-reveal-answer').classList.remove('hidden');
+
+  const hasGroup = Boolean(group && group.words.length >= 2);
+  $('study-pill-row').classList.toggle('hidden', !hasGroup);
+  if (hasGroup) {
+    const pill = $('study-group-pill');
+    pill.className = `type-pill type-${group.confusion_type}`;
+    pill.textContent = `${TYPE_LABELS[group.confusion_type] || '形近'} · ${group.words.length}词易混`;
+    renderComparePanel($('study-compare-panel'), group, word.word_id, { showQuizBtn: true });
+  } else {
+    $('study-compare-panel').innerHTML = '';
+  }
+  $('study-compare-panel').classList.add('hidden');
+  $('btn-toggle-compare').textContent = '展开易混词对比 (C)';
+
+  const hints = previewIntervals(store.getProgress(word.word_id), word.word_id);
+  $('btn-rate-forget').textContent = `忘记 1 · ${hints[Rating.FORGET]}`;
+  $('btn-rate-fuzzy').textContent = `模糊 2 · ${hints[Rating.FUZZY]}`;
+  $('btn-rate-know').textContent = `认识 3 · ${hints[Rating.KNOW]}`;
+
+  updateStudyProgressBar();
+  if (autoSpeak && store.settings.auto_speak && currentPage === 'study') {
+    tts.speakWord(word.word, word.word_id, false);
+  }
+}
+
+function toggleStudyAnswer() {
+  if (!studyState.currentWord) return;
+  studyState.answerRevealed = !studyState.answerRevealed;
+  $('study-answer').classList.toggle('hidden', !studyState.answerRevealed);
+  $('study-analysis').classList.toggle('hidden', !studyState.answerRevealed);
+  $('btn-reveal-answer').classList.toggle('hidden', studyState.answerRevealed);
+}
+
+function toggleStudyComparePanel() {
+  if (!studyState.currentGroup || studyState.currentGroup.words.length < 2) return;
+  studyState.compareExpanded = !studyState.compareExpanded;
+  const panel = $('study-compare-panel');
+  panel.classList.toggle('hidden', !studyState.compareExpanded);
+  $('btn-toggle-compare').textContent = studyState.compareExpanded ? '收起易混词对比 (C)' : '展开易混词对比 (C)';
+  if (studyState.compareExpanded) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function playStudyGroupContrast() {
+  if (!studyState.currentGroup || studyState.currentGroup.words.length < 2) {
+    if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, true);
+    return;
+  }
+  if (!studyState.compareExpanded) {
+    studyState.compareExpanded = true;
+    $('study-compare-panel').classList.remove('hidden');
+    $('btn-toggle-compare').textContent = '收起易混词对比 (C)';
+    $('study-compare-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  playConfusableGroup(studyState.currentGroup);
+}
+
+function rateCurrentStudyWord(rating) {
+  if (!studyState.currentWord || !studyState.queue.length || studyState.feedbackActive) return;
+
+  const current = studyState.queue[0];
+  const prevSnapshot = store.getProgress(current.word_id);
+  store.recordReview(current.word_id, rating);
+
+  store.notifyWordReviewed((res) => {
+    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '本地离线模式';
+    if (currentPage === 'sync') refreshSyncView();
+  });
+
+  if (rating === Rating.FORGET || rating === Rating.FUZZY) {
+    studyState.feedbackActive = true;
+    studyState.answerRevealed = true;
+    studyState.pendingFeedbackEntry = { word: current, prevProgress: prevSnapshot, rating };
+    studyState.pendingRequeueWord = rating === Rating.FORGET ? current : null;
+
+    // Reveal detail breakdown cleanly; keep compare_panel collapsed by default until C or P
+    $('study-answer').classList.remove('hidden');
+    $('study-analysis').classList.remove('hidden');
+    $('btn-reveal-answer').classList.add('hidden');
+    studyState.compareExpanded = false;
+    $('study-compare-panel').classList.add('hidden');
+    $('btn-toggle-compare').textContent = '展开易混词对比 (C)';
+
+    const hasGroup = Boolean(studyState.currentGroup && studyState.currentGroup.words.length >= 2);
+    $('btn-fb-contrast').classList.toggle('hidden', !hasGroup);
+    $('study-rate-bar').classList.add('hidden');
+    $('study-feedback-bar').classList.remove('hidden');
+    updateStudyProgressBar();
+    return;
+  }
+
+  // KNOW -> immediate advance
+  const finished = studyState.queue.shift();
+  studyState.history.push({ word: finished, prevProgress: prevSnapshot, rating: Rating.KNOW });
+  studyState.completedIds.add(finished.word_id);
+  showCurrentStudyWord(true);
+}
+
+function advanceFromFeedback() {
+  if (!studyState.feedbackActive || !studyState.queue.length) return;
+  const finished = studyState.queue.shift();
+  const entry = studyState.pendingFeedbackEntry || {
+    word: finished,
+    prevProgress: null,
+    rating: studyState.pendingRequeueWord ? Rating.FORGET : Rating.FUZZY,
+  };
+  studyState.history.push(entry);
+
+  if (studyState.pendingRequeueWord) {
+    studyState.completedIds.delete(finished.word_id);
+    if (!studyState.queue.some((w) => w.word_id === finished.word_id)) {
+      const pos = Math.min(3, studyState.queue.length);
+      studyState.queue.splice(pos, 0, studyState.pendingRequeueWord);
+    }
+  } else {
+    studyState.completedIds.add(finished.word_id);
+  }
+
+  studyState.pendingFeedbackEntry = null;
+  studyState.pendingRequeueWord = null;
+  showCurrentStudyWord(true);
+}
+
+function goPreviousWord() {
+  if (!studyState.history.length) return;
+
+  // Roll back current unsaved-advance Forget/Fuzzy feedback rating if active
+  if (studyState.feedbackActive && studyState.pendingFeedbackEntry) {
+    const cur = studyState.pendingFeedbackEntry;
+    store.restoreProgress(cur.word.word_id, cur.prevProgress);
+    studyState.completedIds.delete(cur.word.word_id);
+    studyState.pendingFeedbackEntry = null;
+    studyState.pendingRequeueWord = null;
+  }
+
+  const prev = studyState.history.pop();
+  store.restoreProgress(prev.word.word_id, prev.prevProgress);
+  studyState.completedIds.delete(prev.word.word_id);
+  studyState.queue = studyState.queue.filter((w) => w.word_id !== prev.word.word_id);
+  studyState.queue.unshift(prev.word);
+  showCurrentStudyWord(true);
+}
+
+// --- 2. DICTIONARY LOOKUP VIEW ---
+function refreshLookupView() {
+  $('lookup-total').textContent = `共收录 ${store.allWords.length.toLocaleString()} 个六级大纲词汇`;
+  runLookupSearch($('lookup-input').value, false);
+}
+
+function runLookupSearch(query, speakFirst = false) {
+  lookupState.results = store.searchWords(query, 80);
+  const q = String(query || '').trim();
+  $('lookup-match-hint').textContent = q
+    ? `匹配到 ${lookupState.results.length} 条结果（最多前 80 条）`
+    : '高频六级词表预览（输入英文或中文实时检索）';
+
+  const listEl = $('lookup-list');
+  listEl.innerHTML = lookupState.results
+    .map(
+      (w, idx) => `
+      <div class="list-row${idx === 0 ? ' active' : ''}" data-lookup-idx="${idx}">
+        <div class="list-row-top">
+          <span class="list-row-word">${escapeHtml(w.word)}</span>
+          ${w.ipa ? `<span class="subtle-text">${escapeHtml(w.ipa)}</span>` : ''}
+          ${w.group_id ? '<span class="mini-tag">易混</span>' : ''}
+        </div>
+        <div class="list-row-mean">${escapeHtml((w.pos ? `${w.pos} ` : '') + w.meaning)}</div>
+      </div>`
+    )
+    .join('');
+
+  listEl.querySelectorAll('[data-lookup-idx]').forEach((row) => {
+    row.addEventListener('click', () => {
+      listEl.querySelectorAll('.list-row').forEach((r) => r.classList.remove('active'));
+      row.classList.add('active');
+      const idx = Number(row.dataset.lookupIdx);
+      showLookupDetail(lookupState.results[idx], store.settings.auto_speak);
+    });
+  });
+
+  if (lookupState.results.length) {
+    $('lookup-empty').classList.add('hidden');
+    $('lookup-detail-card').classList.remove('hidden');
+    showLookupDetail(lookupState.results[0], speakFirst);
+  } else {
+    lookupState.selectedWord = null;
+    lookupState.selectedGroup = null;
+    $('lookup-detail-card').classList.add('hidden');
+    $('lookup-empty').classList.remove('hidden');
+  }
+}
+
+function showLookupDetail(entry, speak = false) {
+  lookupState.selectedWord = entry;
+  lookupState.selectedGroup = store.getGroupForWord(entry.word_id);
+  lookupState.compareExpanded = false;
+  $('lookup-feedback').textContent = '';
+
+  $('lookup-word').textContent = entry.word;
+  $('lookup-ipa').textContent = entry.ipa ? `美 ${entry.ipa}` : '';
+  const prog = store.getProgress(entry.word_id);
+  $('lookup-progress-pill').textContent = prog
+    ? `已复习 ${prog.repetitions} 次 · 间隔 ${prog.interval} 天 · 错题 ${prog.wrong_count} 次`
+    : '学习状态：未学';
+
+  const posChip = entry.pos ? `<span class="pos-chip">${escapeHtml(entry.pos)}</span>` : '';
+  $('lookup-meaning').innerHTML = `${posChip}${escapeHtml(entry.meaning || '（暂无释义）')}`;
+  $('lookup-mnemonic').textContent = entry.mnemonic ? `助记：${entry.mnemonic}` : '';
+  $('lookup-mnemonic').classList.toggle('hidden', !entry.mnemonic);
+  $('lookup-example').textContent = entry.example || '';
+  $('lookup-example').classList.toggle('hidden', !entry.example);
+  $('lookup-example-cn').textContent = entry.example_cn || '';
+  $('lookup-example-cn').classList.toggle('hidden', !entry.example_cn);
+
+  const morph = analyzeMorphology(entry.word, entry.pos, entry.meaning, entry.mnemonic);
+  $('lookup-morph-body').innerHTML = renderMorphologyHtml(morph);
+
+  const hasGroup = Boolean(lookupState.selectedGroup && lookupState.selectedGroup.words.length >= 2);
+  $('lookup-conf-bar').classList.toggle('hidden', !hasGroup);
+  $('lookup-compare-panel').classList.add('hidden');
+  if (hasGroup) {
+    const grp = lookupState.selectedGroup;
+    const badge = $('lookup-group-badge');
+    badge.className = `type-pill type-${grp.confusion_type}`;
+    badge.textContent = `${TYPE_LABELS[grp.confusion_type] || '形近'} · ${grp.words.length}词易混`;
+    $('lookup-toggle-compare').textContent = '展开易混词对比';
+    renderComparePanel($('lookup-compare-panel'), grp, entry.word_id, { showQuizBtn: true });
+  }
+
+  if (speak) tts.speakWord(entry.word, entry.word_id, false);
+}
+
+// --- 3. CONFUSABLE NOTEBOOK VIEW ---
+function refreshConfusableView(keepExpanded = false, resetLimit = true) {
+  if (resetLimit) confState.visibleLimit = 80;
+  confState.groups = store.listGroups(confState.filter, $('conf-search').value);
+  $('conf-count').textContent = `共 ${confState.groups.length} 组`;
+
+  const shown = confState.groups.slice(0, confState.visibleLimit);
+  const listEl = $('conf-list');
+  listEl.innerHTML = shown
+    .map((grp, idx) => {
+      const ctype = grp.confusion_type || 'visual';
+      const tipPreview = grp.tip || grp.words.map((w) => `${w.word}: ${w.meaning}`).join(' · ');
+      return `
+        <div class="list-row conf-row" data-conf-idx="${idx}">
+          <span class="type-pill type-${ctype}">${TYPE_LABELS[ctype] || '形近'}</span>
+          <div class="conf-row-text">
+            <div class="list-row-word">${escapeHtml(grp.title)}</div>
+            <div class="list-row-mean">${escapeHtml(tipPreview)}</div>
+          </div>
+          <span class="subtle-text">${grp.words.length} 词</span>
+        </div>`;
+    })
+    .join('');
+
+  listEl.querySelectorAll('[data-conf-idx]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const grp = shown[Number(row.dataset.confIdx)];
+      selectConfusableGroup(grp);
+    });
+  });
+
+  const rem = confState.groups.length - shown.length;
+  const moreBtn = $('btn-conf-more');
+  moreBtn.classList.toggle('hidden', rem <= 0);
+  if (rem > 0) moreBtn.textContent = `加载更多（剩余 ${rem} 组，也可直接搜索定位）`;
+
+  const hasAny = confState.groups.length > 0;
+  $('btn-quiz-cloze').disabled = !hasAny;
+  $('btn-quiz-audio').disabled = !hasAny;
+
+  if (!keepExpanded || !confState.selectedGroup || !confState.groups.some((g) => g.group_id === confState.selectedGroup.group_id)) {
+    collapseConfusablePanel();
+  }
+}
+
+function selectConfusableGroup(group) {
+  confState.selectedGroup = group;
+  const panel = $('conf-compare-panel');
+  renderComparePanel(panel, group, null, { showQuizBtn: true });
+  panel.classList.remove('hidden');
+  $('btn-conf-collapse').classList.remove('hidden');
+  $('btn-conf-single-audio').classList.remove('hidden');
+}
+
+function collapseConfusablePanel() {
+  confState.selectedGroup = null;
+  $('conf-compare-panel').classList.add('hidden');
+  $('btn-conf-collapse').classList.add('hidden');
+  $('btn-conf-single-audio').classList.add('hidden');
+}
+
+// --- 4. DUAL-MODE CONFUSABLE QUIZ MODAL ---
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function openQuiz(groups, mode = 'cloze') {
+  const valid = (groups || []).filter((g) => g && g.words && g.words.length >= 2);
+  if (!valid.length) return;
+  tts.stop();
+  quizState.open = true;
+  quizState.groups = valid;
+  quizState.mode = mode === 'audio' ? 'audio' : 'cloze';
+  $('quiz-modal').classList.remove('hidden');
+  generateQuizQuestions();
+  renderQuizQuestion();
+}
+
+function closeQuiz() {
+  tts.stop();
+  quizState.open = false;
+  $('quiz-modal').classList.add('hidden');
+  if (currentPage === 'sync') refreshSyncView();
+}
+
+function generateQuizQuestions() {
+  quizState.questions = [];
+  quizState.index = 0;
+  quizState.correct = 0;
+  quizState.answered = false;
+
+  $('quiz-mode-cloze').classList.toggle('selected', quizState.mode === 'cloze');
+  $('quiz-mode-audio').classList.toggle('selected', quizState.mode === 'audio');
+
+  if (quizState.groups.length === 1) {
+    const grp = quizState.groups[0];
+    for (const target of shuffle(grp.words)) {
+      quizState.questions.push({ group: grp, target, options: shuffle(grp.words) });
+    }
+  } else {
+    // Prefer curated groups with rich example sentences for Cloze mode
+    const pool = quizState.mode === 'cloze'
+      ? quizState.groups.filter((g) => g.words.some((w) => w.example))
+      : quizState.groups;
+    const sampled = shuffle(pool.length ? pool : quizState.groups).slice(0, 10);
+    for (const grp of sampled) {
+      const cands = quizState.mode === 'cloze' ? grp.words.filter((w) => w.example) : grp.words;
+      const target = cands.length ? cands[Math.floor(Math.random() * cands.length)] : grp.words[0];
+      quizState.questions.push({ group: grp, target, options: shuffle(grp.words) });
+    }
+  }
+}
+
+function renderQuizQuestion() {
+  quizState.answered = false;
+  $('quiz-feedback').classList.add('hidden');
+  $('quiz-compare').classList.add('hidden');
+  $('quiz-next-btn').classList.add('hidden');
+
+  const total = quizState.questions.length;
+  if (quizState.index >= total) {
+    const acc = total ? Math.round((quizState.correct / total) * 100) : 0;
+    $('quiz-progress-fill').style.width = '100%';
+    $('quiz-counter').textContent = '测验完成';
+    $('quiz-badge').textContent = '测验总结';
+    $('quiz-badge').className = 'type-pill type-both';
+    $('quiz-replay-btn').classList.add('hidden');
+    $('quiz-prompt').textContent = `本次专项测验完成：${quizState.correct} / ${total} 正确（正确率 ${acc}%）`;
+    $('quiz-hint').textContent = '答错词汇已自动计入错题次数，后续复习会优先强化。';
+    $('quiz-options').innerHTML = `
+      <button class="flat-btn" id="quiz-retry">再来一轮</button>
+      <button class="flat-btn" id="quiz-flip-mode">${quizState.mode === 'cloze' ? '切换听音辨词模式' : '切换语境填空模式'}</button>
+    `;
+    $('quiz-retry').addEventListener('click', () => { generateQuizQuestions(); renderQuizQuestion(); });
+    $('quiz-flip-mode').addEventListener('click', () => {
+      quizState.mode = quizState.mode === 'cloze' ? 'audio' : 'cloze';
+      generateQuizQuestions();
+      renderQuizQuestion();
+    });
+    $('quiz-next-btn').textContent = '完成并返回';
+    $('quiz-next-btn').classList.remove('hidden');
+    return;
+  }
+
+  const q = quizState.questions[quizState.index];
+  $('quiz-progress-fill').style.width = `${Math.round((quizState.index / total) * 100)}%`;
+  $('quiz-counter').textContent = `第 ${quizState.index + 1} / ${total} 题 · 正确 ${quizState.correct}`;
+  $('quiz-badge').className = `type-pill type-${q.group.confusion_type}`;
+  $('quiz-badge').textContent = `${TYPE_LABELS[q.group.confusion_type] || '形近'} · 专项辨析`;
+
+  if (quizState.mode === 'cloze') {
+    $('quiz-prompt').textContent = maskWordInSentence(q.target.example, q.target.word);
+    $('quiz-hint').textContent = q.target.example_cn || '请根据语境从下方同组易混词中选出最恰当的一项。';
+    $('quiz-replay-btn').classList.add('hidden');
+  } else {
+    $('quiz-prompt').textContent = '请仔细聆听美式发音，从下方易混词组中选出正确拼写';
+    $('quiz-hint').textContent = '点击右上角按钮或按 R 键可随时重听';
+    $('quiz-replay-btn').classList.remove('hidden');
+    tts.speakWord(q.target.word, q.target.word_id, false);
+  }
+
+  const optEl = $('quiz-options');
+  optEl.innerHTML = q.options
+    .map((w, i) => `<button class="quiz-opt-btn" data-opt-idx="${i}">${i + 1}. &nbsp;${escapeHtml(w.word)}</button>`)
+    .join('');
+  optEl.querySelectorAll('[data-opt-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => submitQuizChoice(Number(btn.dataset.optIdx)));
+  });
+}
+
+function submitQuizChoice(idx) {
+  if (quizState.answered || quizState.index >= quizState.questions.length) return;
+  const q = quizState.questions[quizState.index];
+  if (idx < 0 || idx >= q.options.length) return;
+
+  quizState.answered = true;
+  const chosen = q.options[idx];
+  const isRight = chosen.word_id === q.target.word_id;
+
+  const fb = $('quiz-feedback');
+  fb.classList.remove('hidden', 'ok', 'bad');
+  if (isRight) {
+    quizState.correct += 1;
+    fb.classList.add('ok');
+    fb.textContent = `回答正确 · ${q.target.word} ${q.target.ipa} — ${q.target.meaning}`;
+  } else {
+    store.incrementWrongCount(q.target.word_id);
+    fb.classList.add('bad');
+    fb.textContent = `答错了 · 正确答案：${q.target.word} ${q.target.ipa} — ${q.target.meaning}`;
+  }
+
+  $('quiz-options').querySelectorAll('.quiz-opt-btn').forEach((btn, i) => {
+    if (q.options[i].word_id === q.target.word_id) btn.classList.add('correct');
+    else if (i === idx && !isRight) btn.classList.add('wrong');
+  });
+
+  if (q.target.example) {
+    $('quiz-prompt').textContent = q.target.example;
+    if (q.target.example_cn) $('quiz-hint').textContent = q.target.example_cn;
+  }
+  $('quiz-replay-btn').classList.remove('hidden');
+  renderComparePanel($('quiz-compare'), q.group, q.target.word_id, { showQuizBtn: false });
+  $('quiz-compare').classList.remove('hidden');
+
+  const isLast = quizState.index === quizState.questions.length - 1;
+  $('quiz-next-btn').textContent = isLast ? '查看结果 (Space)' : '下一题 (Space)';
+  $('quiz-next-btn').classList.remove('hidden');
+}
+
+function nextQuizQuestion() {
+  tts.stop();
+  if (quizState.index >= quizState.questions.length) {
+    closeQuiz();
+    return;
+  }
+  quizState.index += 1;
+  renderQuizQuestion();
+}
+
+// --- 5. SYNC & SETTINGS VIEWS ---
+function refreshSyncView() {
+  const st = store.getStats();
+  $('stat-words').textContent = st.totalWords.toLocaleString();
+  $('stat-groups').textContent = st.totalGroups.toLocaleString();
+  $('stat-studied').textContent = st.studiedWords.toLocaleString();
+  $('stat-dirty').textContent = st.dirtyCount.toLocaleString();
+
+  const mode = store.effectiveSyncMode();
+  const modeDesc = mode === 'supabase'
+    ? 'Supabase 云端双向同步（与 Windows .exe 共用 user_progress 表）'
+    : '本地浏览器离线存储（在「设置」填入 Supabase 密钥即可开启手机↔电脑双向同步）';
+  $('sync-meta').textContent = `当前词库版本：v${store.vocabVersion} · 通道：${modeDesc} · 用户 ID：${store.settings.user_id} · 最近同步：${st.lastSyncAt}`;
+}
+
+function populateSettingsForm() {
+  const s = store.settings;
+  $('set-theme').value = s.theme;
+  $('set-batch').value = s.daily_new_limit;
+  $('set-sync-batch').value = s.sync_batch_size;
+  $('set-autospeak').checked = Boolean(s.auto_speak);
+  $('set-rate').value = s.tts_rate;
+  $('set-pause').value = s.tts_pause_sec;
+  $('set-sync-mode').value = s.sync_mode;
+  $('set-sb-url').value = s.supabase_url;
+  $('set-sb-key').value = s.supabase_key;
+  $('set-user-id').value = s.user_id;
+}
+
+function saveSettingsFromForm(showHint = true) {
+  const prevLimit = store.settings.daily_new_limit;
+  const saved = store.saveSettings({
+    theme: $('set-theme').value,
+    daily_new_limit: Number($('set-batch').value),
+    sync_batch_size: Number($('set-sync-batch').value),
+    auto_speak: $('set-autospeak').checked,
+    tts_rate: Number($('set-rate').value),
+    tts_pause_sec: Number($('set-pause').value),
+    sync_mode: $('set-sync-mode').value,
+    supabase_url: $('set-sb-url').value,
+    supabase_key: $('set-sb-key').value,
+    user_id: $('set-user-id').value,
+  });
+  applyTheme(saved.theme);
+  tts.configure({ ttsRate: saved.tts_rate, ttsPauseSec: saved.tts_pause_sec });
+  if (saved.daily_new_limit !== prevLimit) {
+    reloadStudyQueue(false);
+  }
+  refreshSyncView();
+  if (showHint) {
+    $('settings-hint').textContent = `设置已保存（当前同步模式：${store.effectiveSyncMode()}）`;
+  }
+}
+
+function switchPage(page) {
+  tts.stop();
+  currentPage = page;
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${page}`));
+
+  if (page === 'lookup') refreshLookupView();
+  else if (page === 'confusable') refreshConfusableView(false, true);
+  else if (page === 'sync') refreshSyncView();
+  else if (page === 'settings') populateSettingsForm();
+}
+
+// --- Wire DOM Events & Keyboard Shortcuts ---
+function wireEvents() {
+  tts.onActiveWord = updateActiveSpeakingCard;
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchPage(btn.dataset.page));
+  });
+
+  // Study view controls
+  $('btn-prev-top').addEventListener('click', goPreviousWord);
+  $('btn-fb-prev').addEventListener('click', goPreviousWord);
+  $('btn-speak-word').addEventListener('click', () => {
+    if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
+  });
+  $('btn-reveal-answer').addEventListener('click', toggleStudyAnswer);
+  $('btn-toggle-compare').addEventListener('click', toggleStudyComparePanel);
+  $('btn-rate-forget').addEventListener('click', () => rateCurrentStudyWord(Rating.FORGET));
+  $('btn-rate-fuzzy').addEventListener('click', () => rateCurrentStudyWord(Rating.FUZZY));
+  $('btn-rate-know').addEventListener('click', () => rateCurrentStudyWord(Rating.KNOW));
+  $('btn-fb-contrast').addEventListener('click', playStudyGroupContrast);
+  $('btn-fb-next').addEventListener('click', advanceFromFeedback);
+  $('btn-next-batch').addEventListener('click', () => reloadStudyQueue(true));
+  $('btn-done-quiz').addEventListener('click', () => openQuiz(store.orderedGroups, 'cloze'));
+
+  // Lookup view controls
+  $('lookup-input').addEventListener('input', (e) => runLookupSearch(e.target.value, false));
+  $('lookup-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && lookupState.selectedWord) {
+      tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
+    }
+  });
+  $('lookup-speak-btn').addEventListener('click', () => {
+    if (lookupState.selectedWord) tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
+  });
+  $('lookup-toggle-compare').addEventListener('click', () => {
+    if (!lookupState.selectedGroup) return;
+    lookupState.compareExpanded = !lookupState.compareExpanded;
+    $('lookup-compare-panel').classList.toggle('hidden', !lookupState.compareExpanded);
+    $('lookup-toggle-compare').textContent = lookupState.compareExpanded ? '收起易混词对比' : '展开易混词对比';
+  });
+  $('lookup-add-today').addEventListener('click', () => {
+    if (!lookupState.selectedWord) return;
+    store.scheduleForToday(lookupState.selectedWord.word_id);
+    $('lookup-feedback').textContent = `已将「${lookupState.selectedWord.word}」加入今日复习队列。`;
+    reloadStudyQueue(false);
+  });
+
+  // Confusable notebook controls
+  document.querySelectorAll('#view-confusable .filter-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#view-confusable .filter-pill').forEach((p) => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      confState.filter = pill.dataset.filter;
+      refreshConfusableView(false, true);
+    });
+  });
+  $('conf-search').addEventListener('input', () => refreshConfusableView(false, true));
+  $('btn-conf-collapse').addEventListener('click', collapseConfusablePanel);
+  $('btn-conf-more').addEventListener('click', () => {
+    confState.visibleLimit += 120;
+    refreshConfusableView(true, false);
+  });
+  $('btn-quiz-cloze').addEventListener('click', () => openQuiz(confState.groups, 'cloze'));
+  $('btn-quiz-audio').addEventListener('click', () => openQuiz(confState.groups, 'audio'));
+  $('btn-conf-single-audio').addEventListener('click', () => {
+    if (confState.selectedGroup) openQuiz([confState.selectedGroup], 'audio');
+  });
+
+  // Quiz modal controls
+  $('quiz-close').addEventListener('click', closeQuiz);
+  $('quiz-mode-cloze').addEventListener('click', () => {
+    if (quizState.mode !== 'cloze') {
+      quizState.mode = 'cloze';
+      generateQuizQuestions();
+      renderQuizQuestion();
+    }
+  });
+  $('quiz-mode-audio').addEventListener('click', () => {
+    if (quizState.mode !== 'audio') {
+      quizState.mode = 'audio';
+      generateQuizQuestions();
+      renderQuizQuestion();
+    }
+  });
+  $('quiz-replay-btn').addEventListener('click', () => {
+    if (quizState.index < quizState.questions.length) {
+      const t = quizState.questions[quizState.index].target;
+      tts.speakWord(t.word, t.word_id, false);
+    }
+  });
+  $('quiz-next-btn').addEventListener('click', nextQuizQuestion);
+
+  // Sync controls
+  const runSync = async (fn, busyText) => {
+    $('sync-status-msg').textContent = busyText;
+    const res = await fn();
+    $('sync-status-msg').textContent = res.message;
+    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '离线本地模式';
+    refreshSyncView();
+    if (res.pulled > 0) reloadStudyQueue(false);
+  };
+  $('btn-sync-bi').addEventListener('click', () => runSync(() => store.syncBidirectional(), '正在双向同步...'));
+  $('btn-sync-pull').addEventListener('click', () => runSync(() => store.pullProgress(), '正在拉取云端进度...'));
+  $('btn-sync-push').addEventListener('click', () => runSync(() => store.pushDirtyProgress(), '正在推送本地进度...'));
+
+  $('btn-export-backup').addEventListener('click', () => {
+    const blob = new Blob([store.exportBackupJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `cet6_progress_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    $('sync-status-msg').textContent = '已导出本地学习进度 JSON 文件。';
+  });
+  $('input-import-backup').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const merged = store.importBackupJson(text);
+      $('sync-status-msg').textContent = `已导入并合并 ${merged} 条较新学习进度。`;
+      refreshSyncView();
+      reloadStudyQueue(false);
+    } catch (err) {
+      $('sync-status-msg').textContent = `导入失败：${err.message}`;
+    }
+    e.target.value = '';
+  });
+
+  // Settings controls
+  $('set-theme').addEventListener('change', () => saveSettingsFromForm(true));
+  $('btn-save-settings').addEventListener('click', () => saveSettingsFromForm(true));
+  $('btn-test-tts').addEventListener('click', () => {
+    tts.configure({ ttsRate: Number($('set-rate').value), ttsPauseSec: Number($('set-pause').value) });
+    tts.speakSequence(
+      [{ word_id: 'adapt', word: 'adapt' }, { word_id: 'adopt', word: 'adopt' }, { word_id: 'adept', word: 'adept' }],
+      { emphasized: true }
+    );
+  });
+
+  // Global keyboard shortcuts (desktop)
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      if (quizState.open) closeQuiz();
+      switchPage('lookup');
+      $('lookup-input').focus();
+      $('lookup-input').select();
+      return;
+    }
+
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (['input', 'textarea', 'select'].includes(tag)) return;
+
+    if (quizState.open) {
+      if (e.key === 'Escape') { closeQuiz(); return; }
+      if (['1', '2', '3', '4'].includes(e.key) && !quizState.answered) {
+        submitQuizChoice(Number(e.key) - 1);
+        return;
+      }
+      if (e.key.toLowerCase() === 'r' && quizState.index < quizState.questions.length) {
+        const t = quizState.questions[quizState.index].target;
+        tts.speakWord(t.word, t.word_id, false);
+        return;
+      }
+      if (e.key.toLowerCase() === 'p' && quizState.answered && quizState.index < quizState.questions.length) {
+        playConfusableGroup(quizState.questions[quizState.index].group);
+        return;
+      }
+      if ((e.key === ' ' || e.key === 'Enter') && (quizState.answered || quizState.index >= quizState.questions.length)) {
+        e.preventDefault();
+        nextQuizQuestion();
+      }
+      return;
+    }
+
+    if (currentPage === 'study') {
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (studyState.feedbackActive) advanceFromFeedback();
+        else toggleStudyAnswer();
+      } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+        if (studyState.feedbackActive) { e.preventDefault(); advanceFromFeedback(); }
+      } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
+        e.preventDefault();
+        goPreviousWord();
+      } else if (e.key === '1') {
+        rateCurrentStudyWord(Rating.FORGET);
+      } else if (e.key === '2') {
+        rateCurrentStudyWord(Rating.FUZZY);
+      } else if (e.key === '3') {
+        rateCurrentStudyWord(Rating.KNOW);
+      } else if (e.key.toLowerCase() === 'r') {
+        if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
+      } else if (e.key.toLowerCase() === 'p') {
+        playStudyGroupContrast();
+      } else if (e.key.toLowerCase() === 'c') {
+        toggleStudyComparePanel();
+      }
+    } else if (currentPage === 'lookup' && e.key.toLowerCase() === 'r') {
+      if (lookupState.selectedWord) tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
+    } else if (currentPage === 'confusable' && e.key.toLowerCase() === 'p') {
+      if (confState.selectedGroup) playConfusableGroup(confState.selectedGroup);
+    }
+  });
+
+  // Flush dirty progress cleanly when mobile tab backgrounds
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && store.effectiveSyncMode() === 'supabase') {
+      store.pushDirtyProgress();
+    }
+  });
+}
+
+// --- Bootstrap ---
+async function init() {
+  applyTheme(store.settings.theme);
+  tts.configure({ ttsRate: store.settings.tts_rate, ttsPauseSec: store.settings.tts_pause_sec });
+  wireEvents();
+
+  try {
+    const [vocabResp, morphResp] = await Promise.all([
+      fetch('./data/cet6_full.json'),
+      fetch('./data/morphology_curated.json'),
+    ]);
+    if (!vocabResp.ok) throw new Error(`词库加载失败 (HTTP ${vocabResp.status})`);
+    const [vocabData, morphData] = await Promise.all([vocabResp.json(), morphResp.json()]);
+    setMorphologyData(morphData);
+    store.loadDataset(vocabData);
+
+    reloadStudyQueue(false);
+    refreshSyncView();
+    populateSettingsForm();
+    $('loading-overlay').classList.add('hidden');
+
+    // Startup background pull if Supabase configured
+    if (store.effectiveSyncMode() === 'supabase') {
+      $('study-sync-hint').textContent = '同步云端进度...';
+      store.pullProgress().then((res) => {
+        $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '离线本地模式';
+        if (res.pulled > 0) reloadStudyQueue(false);
+      });
+    } else {
+      $('study-sync-hint').textContent = '本地离线模式';
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  } catch (err) {
+    $('loading-text').textContent = `加载出错：${err.message}`;
+  }
+}
+
+init();

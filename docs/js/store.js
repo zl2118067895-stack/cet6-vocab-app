@@ -1,0 +1,446 @@
+// Local-First vocabulary store & Supabase PostgREST sync (100% compatible with Windows .exe)
+
+import { calculateNextReview, mergeProgressRecord, nowIsoUtc } from './sm2.js';
+
+const STORAGE_SETTINGS_KEY = 'cet6_pwa_settings_v1';
+const STORAGE_PROGRESS_KEY = 'cet6_pwa_progress_v1';
+const STORAGE_META_KEY = 'cet6_pwa_meta_v1';
+
+export const DEFAULT_SETTINGS = {
+  theme: 'dark',
+  daily_new_limit: 10,
+  auto_speak: true,
+  tts_rate: 165,
+  tts_pause_sec: 0.8,
+  sync_batch_size: 10,
+  sync_mode: 'auto', // 'auto' | 'supabase' | 'local'
+  supabase_url: '',
+  supabase_key: '',
+  user_id: 'local_learner',
+};
+
+export class VocabStore {
+  constructor() {
+    this.vocabVersion = '0.0.0';
+    this.wordsById = new Map();
+    this.allWords = [];
+    this.groupsById = new Map();
+    this.orderedGroups = [];
+    this.settings = this._loadSettings();
+    this.progress = this._loadProgress();
+    this.meta = this._loadMeta();
+    this._completedSincePush = 0;
+  }
+
+  _loadSettings() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}');
+      return { ...DEFAULT_SETTINGS, ...raw };
+    } catch (_) {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  saveSettings(next) {
+    this.settings = {
+      ...this.settings,
+      ...next,
+      daily_new_limit: Math.max(5, Math.min(200, Number(next.daily_new_limit ?? this.settings.daily_new_limit) || 10)),
+      tts_rate: Math.max(100, Math.min(260, Number(next.tts_rate ?? this.settings.tts_rate) || 165)),
+      tts_pause_sec: Math.max(0.2, Math.min(2.5, Number(next.tts_pause_sec ?? this.settings.tts_pause_sec) || 0.8)),
+      sync_batch_size: Math.max(1, Math.min(100, Number(next.sync_batch_size ?? this.settings.sync_batch_size) || 10)),
+      supabase_url: String(next.supabase_url ?? this.settings.supabase_url).trim().replace(/\/+$/, ''),
+      supabase_key: String(next.supabase_key ?? this.settings.supabase_key).trim(),
+      user_id: String(next.user_id ?? this.settings.user_id).trim() || 'local_learner',
+    };
+    localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(this.settings));
+    return this.settings;
+  }
+
+  effectiveSyncMode() {
+    if (this.settings.sync_mode === 'local') return 'local';
+    if (this.settings.supabase_url && this.settings.supabase_key) return 'supabase';
+    return 'local';
+  }
+
+  _loadProgress() {
+    try {
+      const obj = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_KEY) || '{}');
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  _saveProgress() {
+    localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(this.progress));
+  }
+
+  _loadMeta() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_META_KEY) || '{}') || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  _saveMeta() {
+    localStorage.setItem(STORAGE_META_KEY, JSON.stringify(this.meta));
+  }
+
+  loadDataset(dataset) {
+    this.vocabVersion = String(dataset.version || '2.1.0');
+    this.wordsById.clear();
+    this.groupsById.clear();
+
+    const groupsRaw = dataset.confusable_groups || [];
+    for (const g of groupsRaw) {
+      this.groupsById.set(g.group_id, {
+        group_id: g.group_id,
+        confusion_type: g.confusion_type || 'visual',
+        title: g.title || '',
+        tip: g.tip || '',
+        words: [],
+      });
+    }
+
+    const addWord = (raw, fallbackGroupId = null) => {
+      const word = String(raw.word || '').trim();
+      if (!word) return;
+      const wid = String(raw.word_id || word.toLowerCase()).trim().toLowerCase();
+      const entry = {
+        word_id: wid,
+        word,
+        ipa: String(raw.ipa || '').trim(),
+        pos: String(raw.pos || '').trim(),
+        meaning: String(raw.meaning || '').trim(),
+        mnemonic: String(raw.mnemonic || '').trim(),
+        example: String(raw.example || '').trim(),
+        example_cn: String(raw.example_cn || '').trim(),
+        group_id: raw.group_id || fallbackGroupId || null,
+      };
+      this.wordsById.set(wid, entry);
+      if (entry.group_id && this.groupsById.has(entry.group_id)) {
+        this.groupsById.get(entry.group_id).words.push(entry);
+      }
+    };
+
+    for (const g of groupsRaw) {
+      if (Array.isArray(g.words)) {
+        for (const w of g.words) addWord(w, g.group_id);
+      }
+    }
+    for (const w of dataset.words || []) addWord(w);
+
+    // Sort words inside each group and prioritize curated cet6_grp_* groups first
+    this.orderedGroups = [];
+    for (const grp of this.groupsById.values()) {
+      if (grp.words.length < 2) continue;
+      grp.words.sort((a, b) => a.word.toLowerCase().localeCompare(b.word.toLowerCase()));
+      if (!grp.title) grp.title = grp.words.map((w) => w.word).join(' / ');
+      this.orderedGroups.push(grp);
+    }
+    this.orderedGroups.sort((a, b) => {
+      const ca = a.group_id.startsWith('cet6_grp_') ? 0 : 1;
+      const cb = b.group_id.startsWith('cet6_grp_') ? 0 : 1;
+      if (ca !== cb) return ca - cb;
+      return a.group_id.localeCompare(b.group_id);
+    });
+
+    this.allWords = Array.from(this.wordsById.values()).sort((a, b) => {
+      const rank = (w) => (!w.group_id ? 2 : w.group_id.startsWith('cet6_grp_') ? 0 : 1);
+      const ra = rank(a);
+      const rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (a.group_id !== b.group_id) return String(a.group_id || '').localeCompare(String(b.group_id || ''));
+      return a.word.toLowerCase().localeCompare(b.word.toLowerCase());
+    });
+  }
+
+  getGroupForWord(wordId) {
+    const w = this.wordsById.get(wordId);
+    if (!w || !w.group_id) return null;
+    const grp = this.groupsById.get(w.group_id);
+    return grp && grp.words.length >= 2 ? grp : null;
+  }
+
+  getProgress(wordId) {
+    const rec = this.progress[wordId];
+    return rec ? { ...rec } : null;
+  }
+
+  recordReview(wordId, rating) {
+    const updated = calculateNextReview(this.progress[wordId] || null, wordId, rating);
+    this.progress[wordId] = updated;
+    this._saveProgress();
+    return updated;
+  }
+
+  restoreProgress(wordId, snapshot) {
+    if (!snapshot) delete this.progress[wordId];
+    else this.progress[wordId] = { ...snapshot };
+    this._saveProgress();
+  }
+
+  incrementWrongCount(wordId) {
+    const ts = nowIsoUtc();
+    const cur = this.progress[wordId];
+    if (!cur) {
+      this.progress[wordId] = {
+        word_id: wordId,
+        easiness_factor: 2.36,
+        interval: 1,
+        repetitions: 0,
+        next_review_at: ts,
+        wrong_count: 1,
+        updated_at: ts,
+        dirty: true,
+      };
+    } else {
+      this.progress[wordId] = {
+        ...cur,
+        wrong_count: Number(cur.wrong_count || 0) + 1,
+        updated_at: ts,
+        dirty: true,
+      };
+    }
+    this._saveProgress();
+    return this.progress[wordId];
+  }
+
+  scheduleForToday(wordId) {
+    const ts = nowIsoUtc();
+    const cur = this.progress[wordId];
+    this.progress[wordId] = cur
+      ? { ...cur, next_review_at: ts, updated_at: ts, dirty: true }
+      : {
+          word_id: wordId,
+          easiness_factor: 2.5,
+          interval: 0,
+          repetitions: 0,
+          next_review_at: ts,
+          wrong_count: 0,
+          updated_at: ts,
+          dirty: true,
+        };
+    this._saveProgress();
+  }
+
+  getStudyQueue(batchSize = this.settings.daily_new_limit) {
+    const cap = Math.max(1, Number(batchSize) || 10);
+    const nowIso = nowIsoUtc();
+    const due = [];
+    for (const [wid, prog] of Object.entries(this.progress)) {
+      if (prog.next_review_at && prog.next_review_at <= nowIso) {
+        const w = this.wordsById.get(wid);
+        if (w) due.push({ w, prog });
+      }
+    }
+    due.sort((a, b) => {
+      const wd = (b.prog.wrong_count || 0) - (a.prog.wrong_count || 0);
+      if (wd !== 0) return wd;
+      return String(a.prog.next_review_at).localeCompare(String(b.prog.next_review_at));
+    });
+
+    const queue = due.slice(0, cap).map((x) => x.w);
+    const inQueue = new Set(queue.map((w) => w.word_id));
+
+    if (queue.length < cap) {
+      for (const w of this.allWords) {
+        if (queue.length >= cap) break;
+        if (!this.progress[w.word_id] && !inQueue.has(w.word_id)) {
+          queue.push(w);
+          inQueue.add(w.word_id);
+        }
+      }
+    }
+    return queue;
+  }
+
+  searchWords(query, limit = 80) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return this.allWords.slice(0, limit);
+
+    const exact = [];
+    const prefix = [];
+    const sub = [];
+    const cn = [];
+
+    for (const w of this.allWords) {
+      const wl = w.word.toLowerCase();
+      if (wl === q) exact.push(w);
+      else if (wl.startsWith(q)) prefix.push(w);
+      else if (wl.includes(q)) sub.push(w);
+      else if (w.meaning.toLowerCase().includes(q) || w.mnemonic.toLowerCase().includes(q)) cn.push(w);
+    }
+
+    const byLen = (a, b) => a.word.length - b.word.length || a.word.localeCompare(b.word);
+    prefix.sort(byLen);
+    sub.sort(byLen);
+    cn.sort(byLen);
+    return [...exact, ...prefix, ...sub, ...cn].slice(0, limit);
+  }
+
+  listGroups(confusionType = 'all', search = '') {
+    const q = String(search || '').trim().toLowerCase();
+    return this.orderedGroups.filter((grp) => {
+      if (confusionType !== 'all' && grp.confusion_type !== confusionType) return false;
+      if (!q) return true;
+      if (grp.title.toLowerCase().includes(q) || grp.tip.toLowerCase().includes(q)) return true;
+      return grp.words.some(
+        (w) =>
+          w.word.toLowerCase().includes(q) ||
+          w.meaning.toLowerCase().includes(q) ||
+          w.mnemonic.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  getStats() {
+    const nowIso = nowIsoUtc();
+    const values = Object.values(this.progress);
+    return {
+      totalWords: this.allWords.length,
+      totalGroups: this.orderedGroups.length,
+      studiedWords: values.length,
+      dueToday: values.filter((p) => p.next_review_at && p.next_review_at <= nowIso).length,
+      masteredWords: values.filter((p) => p.repetitions >= 3 && p.interval >= 6).length,
+      dirtyCount: values.filter((p) => p.dirty).length,
+      lastSyncAt: this.meta.lastSyncAt || '尚未同步',
+    };
+  }
+
+  // --- Supabase PostgREST sync (identical schema to Python Windows app) ---
+  _supabaseHeaders(extra = {}) {
+    return {
+      apikey: this.settings.supabase_key,
+      Authorization: `Bearer ${this.settings.supabase_key}`,
+      'Content-Type': 'application/json',
+      ...extra,
+    };
+  }
+
+  async pullProgress() {
+    if (this.effectiveSyncMode() !== 'supabase') {
+      return { ok: true, mode: 'local', pulled: 0, message: '本地离线存储模式（填写 Supabase 密钥即可开启手机↔电脑双向同步）' };
+    }
+    try {
+      const uid = encodeURIComponent(this.settings.user_id);
+      const url = `${this.settings.supabase_url}/rest/v1/user_progress?user_id=eq.${uid}&select=*`;
+      const resp = await fetch(url, { headers: this._supabaseHeaders() });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const rows = await resp.json();
+      let applied = 0;
+      for (const remote of rows || []) {
+        if (!remote || !remote.word_id) continue;
+        const { winner, changed } = mergeProgressRecord(this.progress[remote.word_id], remote);
+        if (changed) {
+          this.progress[winner.word_id] = winner;
+          applied += 1;
+        }
+      }
+      if (applied > 0) this._saveProgress();
+      this.meta.lastSyncAt = nowIsoUtc();
+      this._saveMeta();
+      return { ok: true, mode: 'supabase', pulled: applied, message: `已拉取并合并 ${applied} 条云端进度` };
+    } catch (err) {
+      return { ok: false, mode: 'supabase', pulled: 0, message: `拉取云端失败：${err.message}` };
+    }
+  }
+
+  async pushDirtyProgress() {
+    if (this.effectiveSyncMode() !== 'supabase') {
+      this._completedSincePush = 0;
+      return { ok: true, mode: 'local', pushed: 0, message: '当前为本地模式，进度已安全保存在本机浏览器中。' };
+    }
+    const dirty = Object.values(this.progress).filter((p) => p.dirty);
+    if (!dirty.length) {
+      this._completedSincePush = 0;
+      return { ok: true, mode: 'supabase', pushed: 0, message: '本地进度已是最新，无需推送。' };
+    }
+    try {
+      const url = `${this.settings.supabase_url}/rest/v1/user_progress?on_conflict=user_id,word_id`;
+      const payload = dirty.map((p) => ({
+        user_id: this.settings.user_id,
+        word_id: p.word_id,
+        easiness_factor: Math.round(Number(p.easiness_factor || 2.5) * 10000) / 10000,
+        interval: Math.trunc(Number(p.interval || 0)),
+        repetitions: Math.trunc(Number(p.repetitions || 0)),
+        next_review_at: p.next_review_at || nowIsoUtc(),
+        wrong_count: Math.trunc(Number(p.wrong_count || 0)),
+        updated_at: p.updated_at || nowIsoUtc(),
+      }));
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      for (const p of dirty) {
+        if (this.progress[p.word_id]) this.progress[p.word_id].dirty = false;
+      }
+      this._saveProgress();
+      this._completedSincePush = 0;
+      this.meta.lastSyncAt = nowIsoUtc();
+      this._saveMeta();
+      return { ok: true, mode: 'supabase', pushed: payload.length, message: `已推送 ${payload.length} 条学习进度到云端` };
+    } catch (err) {
+      return { ok: false, mode: 'supabase', pushed: 0, message: `推送云端失败：${err.message}` };
+    }
+  }
+
+  async syncBidirectional() {
+    const pullRes = await this.pullProgress();
+    if (!pullRes.ok) return pullRes;
+    const pushRes = await this.pushDirtyProgress();
+    if (!pushRes.ok) return pushRes;
+    if (pushRes.mode === 'local') return pullRes;
+    return {
+      ok: true,
+      mode: 'supabase',
+      pulled: pullRes.pulled,
+      pushed: pushRes.pushed,
+      message: `云端双向同步完成：拉取 ${pullRes.pulled} 条，推送 ${pushRes.pushed} 条`,
+    };
+  }
+
+  notifyWordReviewed(onDone) {
+    this._completedSincePush += 1;
+    if (this.effectiveSyncMode() === 'supabase' && this._completedSincePush >= this.settings.sync_batch_size) {
+      this._completedSincePush = 0;
+      this.pushDirtyProgress().then((res) => onDone && onDone(res));
+      return true;
+    }
+    return false;
+  }
+
+  exportBackupJson() {
+    return JSON.stringify(
+      {
+        exported_at: nowIsoUtc(),
+        user_id: this.settings.user_id,
+        progress: this.progress,
+      },
+      null,
+      2
+    );
+  }
+
+  importBackupJson(text) {
+    const data = JSON.parse(text);
+    const records = Array.isArray(data.progress)
+      ? data.progress
+      : Object.values(data.progress || {});
+    let mergedCount = 0;
+    for (const rec of records) {
+      if (!rec || !rec.word_id) continue;
+      const { winner, changed } = mergeProgressRecord(this.progress[rec.word_id], rec);
+      if (changed) {
+        this.progress[winner.word_id] = { ...winner, dirty: true };
+        mergedCount += 1;
+      }
+    }
+    this._saveProgress();
+    return mergedCount;
+  }
+}

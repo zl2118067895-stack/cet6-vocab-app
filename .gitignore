@@ -1,0 +1,19 @@
+# Python & virtual environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest_tmp/
+
+# PyInstaller build artifacts (users can run build.bat locally)
+build/
+dist/
+*.spec
+
+# Local secrets & runtime databases
+.env
+*.db
+*.db-wal
+*.db-shm
+mock_cloud_state.json
+settings.json

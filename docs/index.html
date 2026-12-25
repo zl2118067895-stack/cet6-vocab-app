@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E1E1E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CET-6 词卡" />
+  <title>CET-6 易混词记忆</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div id="loading-text">正在加载六级全词库（6,703 词）...</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Narrow left sidebar on desktop / fixed bottom tab bar on mobile -->
+    <nav class="sidebar" aria-label="主导航">
+      <button class="nav-btn active" data-page="study" title="今日学习">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span>学习</span>
+      </button>
+      <button class="nav-btn" data-page="lookup" title="六级查词 (Ctrl+F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/>
+        </svg>
+        <span>查词</span>
+      </button>
+      <button class="nav-btn" data-page="confusable" title="易混词本">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/>
+        </svg>
+        <span>易混</span>
+      </button>
+      <button class="nav-btn" data-page="sync" title="词库与同步">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><polyline points="8 16 12 12 16 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+        </svg>
+        <span>同步</span>
+      </button>
+      <button class="nav-btn" data-page="settings" title="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+          <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+          <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+        </svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <main class="main-stage">
+      <!-- 1. TODAY STUDY VIEW -->
+      <section id="view-study" class="view active">
+        <div class="study-top">
+          <div class="thin-progress"><div id="study-progress-fill" class="thin-progress-fill"></div></div>
+          <div class="study-meta">
+            <div class="study-meta-left">
+              <button id="btn-prev-top" class="ghost-btn" disabled title="返回上一词 (← / Backspace)">← 上一词</button>
+              <span id="study-progress-text" class="subtle-text">已完成 0 · 剩余 0 词</span>
+            </div>
+            <span id="study-sync-hint" class="subtle-text"></span>
+          </div>
+        </div>
+
+        <div id="study-scroll" class="study-scroll">
+          <div id="study-card" class="main-card">
+            <div id="study-word" class="word-title"></div>
+            <div class="ipa-row">
+              <span id="study-us-tag" class="subtle-text">美</span>
+              <span id="study-ipa" class="ipa-text"></span>
+              <button id="btn-speak-word" class="icon-ghost-btn" title="美式重听 (R)" aria-label="朗读当前单词">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+              </button>
+            </div>
+
+            <div id="study-pill-row" class="pill-row hidden">
+              <span id="study-group-pill" class="type-pill"></span>
+              <button id="btn-toggle-compare" class="ghost-btn">展开易混词对比 (C)</button>
+            </div>
+
+            <button id="btn-reveal-answer" class="ghost-btn reveal-btn">按 Space 或点击查看词义、例句与词根词缀</button>
+
+            <div id="study-answer" class="answer-section hidden">
+              <div class="divider"></div>
+              <div id="study-meaning" class="meaning-text"></div>
+              <div id="study-example" class="example-text"></div>
+              <div id="study-example-cn" class="example-cn-text"></div>
+            </div>
+
+            <!-- Collapsible side-by-side confusable cards (collapsed by default!) -->
+            <div id="study-compare-panel" class="compare-panel hidden"></div>
+
+            <!-- Deep analysis: highlighted confusable points + morphology breakdown -->
+            <div id="study-analysis" class="analysis-section hidden">
+              <div id="study-cp-box" class="sub-card hidden">
+                <div class="sub-card-title">易混淆点辨析</div>
+                <div id="study-cp-body" class="rich-body"></div>
+              </div>
+              <div id="study-morph-box" class="sub-card">
+                <div class="sub-card-title">词根词缀拆解（标注前缀 / 后缀通常含义与本词含义）</div>
+                <div id="study-morph-body" class="rich-body"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Completion state -->
+          <div id="study-done-card" class="main-card done-card hidden">
+            <h2 class="page-title">本组学习已完成</h2>
+            <p class="muted-text">已完成本组全部到期复习与新词任务，可以再来一组继续巩固或进行易混词专项测验。</p>
+            <div class="btn-row-center">
+              <button id="btn-next-batch" class="primary-btn">再学一组新词</button>
+              <button id="btn-done-quiz" class="flat-btn">易混词专项测验</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom bar 1: 3 flat rating buttons -->
+        <div id="study-rate-bar" class="study-bottom-bar">
+          <button id="btn-rate-forget" class="rate-btn rate-forget">忘记 1 · 本轮重学</button>
+          <button id="btn-rate-fuzzy" class="rate-btn rate-fuzzy">模糊 2 · 1天后</button>
+          <button id="btn-rate-know" class="rate-btn rate-know">认识 3 · 1天后</button>
+        </div>
+
+        <!-- Bottom bar 2: Post-Forget / Post-Fuzzy review bar -->
+        <div id="study-feedback-bar" class="study-bottom-bar hidden">
+          <button id="btn-fb-prev" class="flat-btn">← 上一词</button>
+          <button id="btn-fb-contrast" class="flat-btn">▶ 美式加重对比连读 (P)</button>
+          <button id="btn-fb-next" class="primary-btn fb-next-btn">记住了，下一个单词 (Space / →)</button>
+        </div>
+      </section>
+
+      <!-- 2. FULL CET-6 DICTIONARY LOOKUP VIEW -->
+      <section id="view-lookup" class="view">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title">六级查词</h1>
+            <span id="lookup-total" class="muted-text"></span>
+          </div>
+          <span class="subtle-text hide-mobile">Ctrl+F 快速查词 · Enter 发音</span>
+        </div>
+
+        <input id="lookup-input" class="search-input" type="search" placeholder="输入英文单词或中文释义，实时检索全部 6,703 个六级词汇（如 adapt、原则、stationary）..." autocomplete="off" />
+
+        <div class="lookup-layout">
+          <div class="lookup-list-col">
+            <div id="lookup-match-hint" class="subtle-text"></div>
+            <div id="lookup-list" class="scroll-list"></div>
+          </div>
+          <div class="lookup-detail-col">
+            <div id="lookup-detail-card" class="main-card detail-card hidden">
+              <div class="detail-top-row">
+                <div class="detail-word-wrap">
+                  <span id="lookup-word" class="detail-word"></span>
+                  <button id="lookup-speak-btn" class="icon-ghost-btn" title="美式朗读 (R)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                  </button>
+                </div>
+                <button id="lookup-add-today" class="flat-btn">加入今日复习</button>
+              </div>
+              <div class="detail-meta-row">
+                <span id="lookup-ipa" class="ipa-text"></span>
+                <span id="lookup-progress-pill" class="subtle-text"></span>
+              </div>
+              <div id="lookup-meaning" class="meaning-text left-align"></div>
+              <div id="lookup-mnemonic" class="muted-text"></div>
+              <div id="lookup-example" class="example-text left-align"></div>
+              <div id="lookup-example-cn" class="example-cn-text left-align"></div>
+
+              <div class="sub-card">
+                <div class="sub-card-title">词根词缀拆解</div>
+                <div id="lookup-morph-body" class="rich-body"></div>
+              </div>
+
+              <div id="lookup-conf-bar" class="pill-row left-align hidden">
+                <span id="lookup-group-badge" class="type-pill"></span>
+                <button id="lookup-toggle-compare" class="ghost-btn">展开易混词对比</button>
+              </div>
+              <div id="lookup-feedback" class="subtle-text"></div>
+              <div id="lookup-compare-panel" class="compare-panel hidden"></div>
+            </div>
+            <div id="lookup-empty" class="muted-text center-empty hidden">未找到匹配的六级词汇，请尝试其他拼写或中文关键词。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CONFUSABLE NOTEBOOK VIEW -->
+      <section id="view-confusable" class="view">
+        <div class="view-header">
+          <div class="header-title-group">
+            <h1 class="page-title">易混词本</h1>
+            <span id="conf-count" class="muted-text"></span>
+          </div>
+          <div class="header-actions">
+            <button id="btn-quiz-cloze" class="flat-btn">语境填空测验</button>
+            <button id="btn-quiz-audio" class="primary-btn">听音辨词测验</button>
+          </div>
+        </div>
+
+        <div class="filter-toolbar">
+          <div class="filter-pills">
+            <button class="filter-pill selected" data-filter="all">全部</button>
+            <button class="filter-pill" data-filter="visual">形近</button>
+            <button class="filter-pill" data-filter="phonetic">音近</button>
+            <button class="filter-pill" data-filter="both">形音俱近</button>
+          </div>
+          <input id="conf-search" class="search-input compact-search" type="search" placeholder="搜索单词、释义或口诀..." autocomplete="off" />
+        </div>
+
+        <div id="conf-compare-panel" class="compare-panel hidden"></div>
+        <div class="conf-subbar">
+          <span class="subtle-text">点击下方任意易混词组展开对比，按 P 键对比连读</span>
+          <div class="header-actions">
+            <button id="btn-conf-collapse" class="ghost-btn hidden">收起对比</button>
+            <button id="btn-conf-single-audio" class="ghost-btn hidden">测验本组听音辨词</button>
+          </div>
+        </div>
+
+        <div id="conf-list" class="scroll-list conf-list"></div>
+        <button id="btn-conf-more" class="ghost-btn hidden" style="align-self:center;">加载更多</button>
+      </section>
+
+      <!-- 4. VOCABULARY & CLOUD SYNC VIEW -->
+      <section id="view-sync" class="view">
+        <h1 class="page-title">词库与同步</h1>
+        <div class="stats-grid">
+          <div class="stat-tile"><div id="stat-words" class="stat-num">0</div><div class="muted-text">内置六级词汇</div></div>
+          <div class="stat-tile"><div id="stat-groups" class="stat-num">0</div><div class="muted-text">双维度易混词组</div></div>
+          <div class="stat-tile"><div id="stat-studied" class="stat-num">0</div><div class="muted-text">已学词条</div></div>
+          <div class="stat-tile"><div id="stat-dirty" class="stat-num">0</div><div class="muted-text">待同步变更</div></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">手机 ↔ 电脑云端同步（Supabase PostgREST）</div>
+          <p id="sync-meta" class="muted-text"></p>
+          <div class="btn-row">
+            <button id="btn-sync-bi" class="primary-btn">立即双向同步</button>
+            <button id="btn-sync-pull" class="flat-btn">拉取云端进度</button>
+            <button id="btn-sync-push" class="flat-btn">推送本地进度</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">离线进度备份与迁移（无需云端账号也能迁移）</div>
+          <p class="muted-text">可将学习进度导出为 JSON 文件，或在手机/电脑之间导入合并（按 updated_at 自动合并，不会覆盖较新进度）。</p>
+          <div class="btn-row">
+            <button id="btn-export-backup" class="flat-btn">导出进度 JSON</button>
+            <label class="flat-btn file-label">
+              导入并合并 JSON
+              <input id="input-import-backup" type="file" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div id="sync-status-msg" class="muted-text">就绪：背词实时写入本地浏览器存储，联网且配置 Supabase 时自动异步同步。</div>
+      </section>
+
+      <!-- 5. SETTINGS VIEW -->
+      <section id="view-settings" class="view">
+        <h1 class="page-title">设置</h1>
+
+        <div class="section-card form-card">
+          <div class="section-title">外观与学习计划</div>
+          <div class="form-row">
+            <label for="set-theme">界面主题</label>
+            <select id="set-theme">
+              <option value="light">浅色模式（微暖灰白 #F8F9FA）</option>
+              <option value="dark">深色模式（低对比深灰 #1E1E1E）</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="set-batch">每组词数</label>
+            <input id="set-batch" type="number" min="5" max="200" value="10" />
+          </div>
+          <div class="form-row">
+            <label for="set-sync-batch">自动推送频率（词）</label>
+            <input id="set-sync-batch" type="number" min="1" max="100" value="10" />
+          </div>
+        </div>
+
+        <div class="section-card form-card">
+          <div class="section-title">美式语音朗读（Web Speech API · en-US）</div>
+          <div class="form-row">
+            <label for="set-autospeak">翻卡自动发音</label>
+            <label class="checkbox-label">
+              <input id="set-autospeak" type="checkbox" checked />
+              <span>翻到新词卡片或查词点选时自动美式朗读</span>
+            </label>
+          </div>
+          <div class="form-row">
+            <label for="set-rate">朗读语速（WPM）</label>
+            <input id="set-rate" type="number" min="100" max="260" value="165" />
+          </div>
+          <div class="form-row">
+            <label for="set-pause">对比连读词间停顿（秒）</label>
+            <input id="set-pause" type="number" min="0.2" max="2.5" step="0.1" value="0.8" />
+          </div>
+          <div class="form-row">
+            <span></span>
+            <button id="btn-test-tts" class="flat-btn">试听美式加重对比连读（adapt / adopt / adept）</button>
+          </div>
+        </div>
+
+        <div class="section-card form-card">
+          <div class="section-title">云端同步配置（与 Windows .exe 共用同一 Supabase 表）</div>
+          <div class="form-row">
+            <label for="set-sync-mode">同步模式</label>
+            <select id="set-sync-mode">
+              <option value="auto">自动（有密钥时用 Supabase，否则本地存储）</option>
+              <option value="supabase">Supabase 云端模式</option>
+              <option value="local">仅本地离线存储</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="set-sb-url">SUPABASE_URL</label>
+            <input id="set-sb-url" type="url" placeholder="https://your-project.supabase.co" />
+          </div>
+          <div class="form-row">
+            <label for="set-sb-key">SUPABASE_KEY</label>
+            <input id="set-sb-key" type="password" placeholder="Supabase anon key" />
+          </div>
+          <div class="form-row">
+            <label for="set-user-id">同步用户 ID</label>
+            <input id="set-user-id" type="text" placeholder="手机和电脑填相同 ID 即可互通进度" />
+          </div>
+        </div>
+
+        <div class="save-bar">
+          <span id="settings-hint" class="muted-text"></span>
+          <button id="btn-save-settings" class="primary-btn">保存并应用设置</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DUAL-MODE CONFUSABLE QUIZ MODAL -->
+  <div id="quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="quiz-top">
+        <div class="filter-pills">
+          <button id="quiz-mode-cloze" class="filter-pill selected">语境填空</button>
+          <button id="quiz-mode-audio" class="filter-pill">听音辨词</button>
+        </div>
+        <div class="quiz-top-right">
+          <span id="quiz-counter" class="muted-text"></span>
+          <button id="quiz-close" class="ghost-btn">关闭</button>
+        </div>
+      </div>
+      <div class="thin-progress"><div id="quiz-progress-fill" class="thin-progress-fill"></div></div>
+      <div class="sub-card quiz-prompt-box">
+        <div class="quiz-prompt-head">
+          <span id="quiz-badge" class="type-pill"></span>
+          <button id="quiz-replay-btn" class="ghost-btn hidden">重听发音 (R)</button>
+        </div>
+        <div id="quiz-prompt" class="quiz-prompt-text"></div>
+        <div id="quiz-hint" class="muted-text"></div>
+      </div>
+      <div id="quiz-options" class="quiz-options"></div>
+      <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+      <div id="quiz-compare" class="compare-panel hidden"></div>
+      <div class="quiz-footer">
+        <span class="subtle-text hide-mobile">1-4 选词 · R 听音 · P 加重对比连读 · Space 下一题</span>
+        <button id="quiz-next-btn" class="primary-btn hidden">下一题 (Space)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "CET-6 易混词记忆",
+  "short_name": "CET-6 词卡",
+  "description": "极简六级背单词与易混词双维度辨析工具（手机 + 电脑跨端 PWA）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1E1E1E",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

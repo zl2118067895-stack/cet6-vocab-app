@@ -1,0 +1,1885 @@
+{
+  "version": "1.1.0",
+  "description": "CET-6 高频易混词内置种子词库（65组 / 151词，覆盖形近、音近、形音俱近三类）",
+  "confusable_groups": [
+    {
+      "group_id": "cet6_grp_001",
+      "confusion_type": "visual",
+      "title": "adapt / adopt / adept",
+      "tip": "一字母之差：a=适应(adapt)，o=收养采纳(adopt)，e=内行擅长(adept)。",
+      "words": [
+        {
+          "word": "adapt",
+          "ipa": "/əˈdæpt/",
+          "pos": "v.",
+          "meaning": "适应；改编",
+          "mnemonic": "apt(合适的)→变得合适即“适应”",
+          "example": "Graduates must learn to adapt quickly to the rapidly changing job market.",
+          "example_cn": "毕业生必须学会快速适应瞬息万变的就业市场。"
+        },
+        {
+          "word": "adopt",
+          "ipa": "/əˈdɑpt/",
+          "pos": "v.",
+          "meaning": "采纳；收养",
+          "mnemonic": "opt(选择)→选进家门或方案即“收养、采纳”",
+          "example": "The university decided to adopt a more flexible evaluation system this semester.",
+          "example_cn": "这所大学决定本学期采纳一套更灵活的评估体系。"
+        },
+        {
+          "word": "adept",
+          "ipa": "/əˈdɛpt/",
+          "pos": "adj./n.",
+          "meaning": "熟练的，擅长的；内行",
+          "mnemonic": "e 像专家(expert)→擅长、内行",
+          "example": "She is remarkably adept at mediating complex negotiations between partner firms.",
+          "example_cn": "她非常擅长调解合作企业之间的复杂谈判。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_002",
+      "confusion_type": "phonetic",
+      "title": "principal / principle",
+      "tip": "读音完全相同：al 结尾像“人/主要”(校长、主要的)，le 结尾是“法则、原则”。",
+      "words": [
+        {
+          "word": "principal",
+          "ipa": "/ˈprɪnsəpl/",
+          "pos": "adj./n.",
+          "meaning": "主要的；校长；本金",
+          "mnemonic": "结尾 pal(伙伴)→是“人”(校长)或“主要的”",
+          "example": "Lack of funding remains the principal obstacle to expanding rural healthcare.",
+          "example_cn": "资金不足仍是扩大农村医疗服务的主要障碍。"
+        },
+        {
+          "word": "principle",
+          "ipa": "/ˈprɪnsəpl/",
+          "pos": "n.",
+          "meaning": "原则，原理，准则",
+          "mnemonic": "结尾 le 同 rule(规则)→原则、原理",
+          "example": "The researcher refused to compromise her scientific principle for commercial gain.",
+          "example_cn": "这位研究者拒绝为了商业利益而违背自己的科学原则。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_003",
+      "confusion_type": "phonetic",
+      "title": "stationary / stationery",
+      "tip": "读音完全相同：a=stand(静止不动)，e=envelope(信封、文具)。",
+      "words": [
+        {
+          "word": "stationary",
+          "ipa": "/ˈsteʃənɛri/",
+          "pos": "adj.",
+          "meaning": "静止的，固定的",
+          "mnemonic": "a 联想 stand(站立不动)→静止的",
+          "example": "Traffic remained completely stationary on the highway during the heavy snowstorm.",
+          "example_cn": "暴雪期间高速公路上的车辆完全停滞不动。"
+        },
+        {
+          "word": "stationery",
+          "ipa": "/ˈsteʃənɛri/",
+          "pos": "n.",
+          "meaning": "文具，信纸",
+          "mnemonic": "e 联想 envelope(信封)、pen(笔)→文具",
+          "example": "The office ordered recycled stationery to reduce its annual paper waste.",
+          "example_cn": "办公室订购了再生文具以减少年度纸张浪费。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_004",
+      "confusion_type": "phonetic",
+      "title": "desert / dessert",
+      "tip": "注意重音与单双 s：沙漠干旱只留 1 个 s(重音在前)，甜点好吃想要 2 个 s(重音在后)。",
+      "words": [
+        {
+          "word": "desert",
+          "ipa": "/ˈdezərt/",
+          "pos": "n./v.",
+          "meaning": "沙漠；抛弃，离弃",
+          "mnemonic": "1个 s 荒凉→沙漠；作动词读 /dɪˈzɜːt/ 表抛弃",
+          "example": "Solar farms built in the desert can supply clean energy to nearby cities.",
+          "example_cn": "建在沙漠中的太阳能电站可以为周边城市提供清洁能源。"
+        },
+        {
+          "word": "dessert",
+          "ipa": "/dɪˈzɝt/",
+          "pos": "n.",
+          "meaning": "餐后甜点",
+          "mnemonic": "双 s 联想 sweet(甜)→甜点要吃两份",
+          "example": "For dessert, the chef served a light pear tart with vanilla cream.",
+          "example_cn": "餐后甜点主厨端上了一道配香草奶油的清淡梨子塔。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_005",
+      "confusion_type": "both",
+      "title": "complement / compliment",
+      "tip": "形音俱近：e 同 complete(补充完整)，i 联想 I like you(赞美)。",
+      "words": [
+        {
+          "word": "complement",
+          "ipa": "/ˈkɑːmplɪment/",
+          "pos": "v./n.",
+          "meaning": "补充，使完善；补足物",
+          "mnemonic": "ple 同 complete→补充、相得益彰",
+          "example": "Online lectures are designed to complement rather than replace classroom seminars.",
+          "example_cn": "在线课程旨在补充而非取代课堂研讨。"
+        },
+        {
+          "word": "compliment",
+          "ipa": "/ˈkɑːmplɪmənt/",
+          "pos": "n./v.",
+          "meaning": "赞美，恭维；称赞",
+          "mnemonic": "中间有 i→对人说“I admire you”即赞美",
+          "example": "Receiving a sincere compliment from her mentor boosted the intern's confidence.",
+          "example_cn": "收到导师真诚的赞美增强了这位实习生的信心。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_006",
+      "confusion_type": "both",
+      "title": "affect / effect",
+      "tip": "a 开头常用作动词“影响”，e 开头常用作名词“效果”（动词意为“促成”）。",
+      "words": [
+        {
+          "word": "affect",
+          "ipa": "/əˈfɛkt/",
+          "pos": "v.",
+          "meaning": "影响；打动；假装",
+          "mnemonic": "a=action(动作)→动词“影响”",
+          "example": "Chronic sleep deprivation can severely affect both memory and immune function.",
+          "example_cn": "长期睡眠不足会严重影响记忆力和免疫功能。"
+        },
+        {
+          "word": "effect",
+          "ipa": "/ɪˈfekt/",
+          "pos": "n./v.",
+          "meaning": "效果，影响；实现，促成",
+          "mnemonic": "e=end result(结果)→名词“效果”",
+          "example": "The policy had an immediate effect on reducing peak-hour urban congestion.",
+          "example_cn": "该政策在缓解高峰期城市拥堵方面产生了立竿见影的效果。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_007",
+      "confusion_type": "both",
+      "title": "elicit / illicit",
+      "tip": "完全同音：e-(向外)引出回答，il-(否定)非法的、违禁的。",
+      "words": [
+        {
+          "word": "elicit",
+          "ipa": "/ɪˈlɪsɪt/",
+          "pos": "v.",
+          "meaning": "引出，探出，诱出",
+          "mnemonic": "e-(出)+licit→引出反应或信息",
+          "example": "The documentary managed to elicit strong public sympathy for endangered marine species.",
+          "example_cn": "这部纪录片成功唤起了公众对濒危海洋物种的强烈同情。"
+        },
+        {
+          "word": "illicit",
+          "ipa": "/ɪˈlɪsɪt/",
+          "pos": "adj.",
+          "meaning": "非法的，违禁的",
+          "mnemonic": "il-(不)+licit(合法)→非法的",
+          "example": "Customs authorities tightened inspections to curb the illicit trade in wildlife products.",
+          "example_cn": "海关部门加强了检查，以遏制非法野生动物制品贸易。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_008",
+      "confusion_type": "both",
+      "title": "eminent / imminent",
+      "tip": "重音首音素不同：e-(突出)杰出人物，im-(逼近)迫在眉睫。",
+      "words": [
+        {
+          "word": "eminent",
+          "ipa": "/ˈɛmɪnənt/",
+          "pos": "adj.",
+          "meaning": "杰出的，著名的，显赫的",
+          "mnemonic": "e-(向外突出)→出类拔萃的、杰出的",
+          "example": "Several eminent economists were invited to advise on the regional trade treaty.",
+          "example_cn": "几位著名经济学家受邀为区域贸易协定提供咨询。"
+        },
+        {
+          "word": "imminent",
+          "ipa": "/ˈɪmɪnənt/",
+          "pos": "adj.",
+          "meaning": "即将发生的，迫在眉睫的",
+          "mnemonic": "im-(压到头顶)→马上要落下来的、迫近的",
+          "example": "Coastal residents were evacuated ahead of the imminent tropical cyclone.",
+          "example_cn": "在热带气旋即将来袭前，沿海居民已全部撤离。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_009",
+      "confusion_type": "both",
+      "title": "allusion / illusion",
+      "tip": "首音素与前缀之差：al-(指向某物)典故暗指，il-(嘲弄)幻觉错觉。",
+      "words": [
+        {
+          "word": "allusion",
+          "ipa": "/əˈlʊʒən/",
+          "pos": "n.",
+          "meaning": "暗指，典故，间接提及",
+          "mnemonic": "allusion 含 a→暗指(allude)",
+          "example": "His speech contained a subtle allusion to classic Greek mythology.",
+          "example_cn": "他的演讲中巧妙地暗引了古希腊神话典故。"
+        },
+        {
+          "word": "illusion",
+          "ipa": "/ɪˈluʒn/",
+          "pos": "n.",
+          "meaning": "错觉，幻觉，幻想",
+          "mnemonic": "i 联想 eye(眼睛受骗)→错觉、幻觉",
+          "example": "Careful lighting created the optical illusion of a much larger exhibition hall.",
+          "example_cn": "精心的灯光设计营造出展厅宽敞得多的视觉错觉。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_010",
+      "confusion_type": "both",
+      "title": "emigrate / immigrate / migrate",
+      "tip": "词根 migrate(迁徙)：e-=exit(移出)，im-=in(移入)，无前缀=季节性或泛指迁移。",
+      "words": [
+        {
+          "word": "emigrate",
+          "ipa": "/ˈɛmɪɡret/",
+          "pos": "v.",
+          "meaning": "移居国外，迁出",
+          "mnemonic": "e-(exit 出)+migrate→移出本国",
+          "example": "Economic hardship prompted thousands of skilled workers to emigrate during that decade.",
+          "example_cn": "经济困难促使数以千计的技术工人在那十年间移居海外。"
+        },
+        {
+          "word": "immigrate",
+          "ipa": "/ˈɪmɪɡret/",
+          "pos": "v.",
+          "meaning": "移入，移民入境",
+          "mnemonic": "im-(in 入)+migrate→移入他国",
+          "example": "Her grandparents chose to immigrate to Canada in search of better educational opportunities.",
+          "example_cn": "她的祖父母为了寻求更好的教育机会选择移民加拿大。"
+        },
+        {
+          "word": "migrate",
+          "ipa": "/ˈmaɪɡret/",
+          "pos": "v.",
+          "meaning": "迁徙；移动；转移",
+          "mnemonic": "纯词根→候鸟迁徙或系统数据迁移",
+          "example": "Millions of birds migrate south every autumn to escape the freezing northern winter.",
+          "example_cn": "每年秋天都有数百万只鸟南迁，以躲避寒冷的北方冬季。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_011",
+      "confusion_type": "both",
+      "title": "assent / ascent",
+      "tip": "完全同音：ss=say yes(同意赞成)，sc=scale/climb(上升攀登)。",
+      "words": [
+        {
+          "word": "assent",
+          "ipa": "/əˈsɛnt/",
+          "pos": "n./v.",
+          "meaning": "赞成，同意",
+          "mnemonic": "双 s 联想 say yes→赞成、同意",
+          "example": "The board nodded in unanimous assent after reviewing the revised budget proposal.",
+          "example_cn": "董事会在审阅修订后的预算方案后一致点头赞成。"
+        },
+        {
+          "word": "ascent",
+          "ipa": "/əˈsɛnt/",
+          "pos": "n.",
+          "meaning": "上升，攀登，晋升",
+          "mnemonic": "c 联想 climb(爬)→攀登、上升",
+          "example": "Dense fog forced the mountaineers to postpone their final ascent to the summit.",
+          "example_cn": "浓雾迫使登山者推迟了向峰顶的最后冲刺攀登。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_012",
+      "confusion_type": "both",
+      "title": "discreet / discrete",
+      "tip": "完全同音：两个 e 贴在一起(discreet)→私下谨慎；两个 e 被 t 隔开(discrete)→离散分离的。",
+      "words": [
+        {
+          "word": "discreet",
+          "ipa": "/dɪˈskrit/",
+          "pos": "adj.",
+          "meaning": "谨慎的，审慎的，不张扬的",
+          "mnemonic": "ee 挨在一起保密→言行谨慎的",
+          "example": "Managers must remain discreet when handling confidential employee complaints.",
+          "example_cn": "管理者在处理员工机密投诉时必须保持谨慎。"
+        },
+        {
+          "word": "discrete",
+          "ipa": "/dɪˈskrit/",
+          "pos": "adj.",
+          "meaning": "离散的，分立的，互不相连的",
+          "mnemonic": "e-t-e 被隔开→分离的、离散的",
+          "example": "The complex manufacturing workflow was divided into six discrete stages.",
+          "example_cn": "复杂的制造流程被划分为六个相互独立的阶段。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_013",
+      "confusion_type": "both",
+      "title": "precede / proceed",
+      "tip": "元音与前缀差：pre-(在前面)领先/先于，pro-(向前)继续进行。",
+      "words": [
+        {
+          "word": "precede",
+          "ipa": "/prɪˈsid/",
+          "pos": "v.",
+          "meaning": "在……之前，先于",
+          "mnemonic": "pre-(前)+cede(走)→走在前面、先于",
+          "example": "A brief safety briefing will precede the laboratory experiment.",
+          "example_cn": "在实验室实验开始前会有一段简短的安全须知说明。"
+        },
+        {
+          "word": "proceed",
+          "ipa": "/proˈsid/",
+          "pos": "v.",
+          "meaning": "继续进行，行进",
+          "mnemonic": "pro-(向前)+ceed(走)→继续向前推进",
+          "example": "Once the permit is approved, construction can proceed as scheduled.",
+          "example_cn": "一旦许可证获批，施工就可以按计划继续进行。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_014",
+      "confusion_type": "both",
+      "title": "prescribe / proscribe",
+      "tip": "pre-(提前写好)开处方/规定，pro-(公之于众驱逐)明令禁止。",
+      "words": [
+        {
+          "word": "prescribe",
+          "ipa": "/prɪˈskraɪb/",
+          "pos": "v.",
+          "meaning": "开处方；规定，指示",
+          "mnemonic": "pre-(提前)+scribe(写)→提前写下药方或规定",
+          "example": "Doctors are advised not to prescribe antibiotics for common viral infections.",
+          "example_cn": "医生被建议不要为普通病毒感染开具抗生素处方。"
+        },
+        {
+          "word": "proscribe",
+          "ipa": "/proˈskraɪb/",
+          "pos": "v.",
+          "meaning": "正式禁止，排斥",
+          "mnemonic": "pro-(划掉禁令)→明文禁止",
+          "example": "International agreements strictly proscribe the use of banned performance enhancers.",
+          "example_cn": "国际协定严格禁止使用违禁兴奋剂。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_015",
+      "confusion_type": "both",
+      "title": "persecute / prosecute",
+      "tip": "重音音节元音不同：per-secute(迫害)，pro-secute(依法起诉)。",
+      "words": [
+        {
+          "word": "persecute",
+          "ipa": "/ˈpɝsɪkjut/",
+          "pos": "v.",
+          "meaning": "迫害，虐待，困扰",
+          "mnemonic": "per-(一味追打)→迫害",
+          "example": "History records many eras in which dissenting scholars were forced to flee to avoid being used to persecute minority views.",
+          "example_cn": "历史记载了许多时期，持不同政见的学者为了避免被迫害而被迫流亡。"
+        },
+        {
+          "word": "prosecute",
+          "ipa": "/ˈprɑsɪˈkjʊt/",
+          "pos": "v.",
+          "meaning": "起诉，检举；继续从事",
+          "mnemonic": "pro-联想专业法庭程序→依法起诉",
+          "example": "Federal agencies vowed to prosecute companies that deliberately falsify emissions data.",
+          "example_cn": "联邦机构誓言起诉蓄意伪造排放数据的企业。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_016",
+      "confusion_type": "both",
+      "title": "ingenious / ingenuous",
+      "tip": "仅差一个 u：无 u 更像 genius(天才)→构思精巧的；有 u 读音靠 genuine(真诚)→天真坦率的。",
+      "words": [
+        {
+          "word": "ingenious",
+          "ipa": "/ɪnˈdʒinɪəs/",
+          "pos": "adj.",
+          "meaning": "精巧的，有独创性的，足智多谋的",
+          "mnemonic": "联想 genius(天才)→巧妙的、有创意的",
+          "example": "The engineering team devised an ingenious cooling mechanism using ambient airflow.",
+          "example_cn": "工程团队利用环境气流设计了一套精巧的散热机制。"
+        },
+        {
+          "word": "ingenuous",
+          "ipa": "/ɪnˈdʒɛnjuəs/",
+          "pos": "adj.",
+          "meaning": "天真的，坦率的，单纯的",
+          "mnemonic": "联想 genuine(真诚)→单纯坦率的",
+          "example": "It would be overly ingenuous to assume every online review is unbiased.",
+          "example_cn": "假设每条网络评论都是客观公正的未免过于天真。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_017",
+      "confusion_type": "both",
+      "title": "appraise / apprise",
+      "tip": "中间有无 a 决定双元音 /eɪ/ vs /aɪ/：appraise 含 praise(评价估价)，apprise=通知告知。",
+      "words": [
+        {
+          "word": "appraise",
+          "ipa": "/əˈprez/",
+          "pos": "v.",
+          "meaning": "评估，评价，估价",
+          "mnemonic": "praise(评价/价格)→评估价值",
+          "example": "Independent experts were hired to appraise the commercial value of the patent.",
+          "example_cn": "独立专家受雇评估这项专利的商业价值。"
+        },
+        {
+          "word": "apprise",
+          "ipa": "/əˈpraiz/",
+          "pos": "v.",
+          "meaning": "通知，告知",
+          "mnemonic": "apprise of→使知悉、告知",
+          "example": "Please apprise the committee immediately of any major schedule changes.",
+          "example_cn": "如有任何重大日程变动，请立即通知委员会。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_018",
+      "confusion_type": "both",
+      "title": "censor / censure",
+      "tip": "辅音 /s/ vs /ʃ/：censor(审查删减)，censure(严厉谴责、责难)。",
+      "words": [
+        {
+          "word": "censor",
+          "ipa": "/ˈsɛnsɚ/",
+          "pos": "v./n.",
+          "meaning": "审查，删改；审查员",
+          "mnemonic": "-or 常表“人/机构”→审查员、审查",
+          "example": "The platform updated its guidelines on how to censor harmful misinformation.",
+          "example_cn": "该平台更新了关于如何审查有害虚假信息的准则。"
+        },
+        {
+          "word": "censure",
+          "ipa": "/ˈsɛnʃɚ/",
+          "pos": "v./n.",
+          "meaning": "严厉批评，谴责",
+          "mnemonic": "读音 /ʃ/ 像“嘘声”→严厉谴责",
+          "example": "The legislator faced formal censure for failing to disclose financial conflicts.",
+          "example_cn": "这位议员因未披露财务利益冲突而遭到正式谴责。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_019",
+      "confusion_type": "both",
+      "title": "moral / morale",
+      "tip": "尾字母 e 拉长重音到后音节：moral(道德的/寓意)，morale(士气、斗志)。",
+      "words": [
+        {
+          "word": "moral",
+          "ipa": "/ˈmɔrəl/",
+          "pos": "adj./n.",
+          "meaning": "道德的；寓意，教训",
+          "mnemonic": "无 e，重音在前→道德、寓意",
+          "example": "Artificial intelligence raises urgent moral questions regarding privacy and accountability.",
+          "example_cn": "人工智能在隐私和问责方面引发了紧迫的道德问题。"
+        },
+        {
+          "word": "morale",
+          "ipa": "/məˈræl/",
+          "pos": "n.",
+          "meaning": "士气，斗志，精神面貌",
+          "mnemonic": "多一个 e 像能量(energy)，重音在后→士气",
+          "example": "Transparent communication from leadership significantly improved employee morale.",
+          "example_cn": "管理层透明的沟通显著提升了员工士气。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_020",
+      "confusion_type": "both",
+      "title": "assure / ensure / insure",
+      "tip": "前缀决定对象：assure(向人保证使放心)，ensure(确保结果发生)，insure(买保险)。",
+      "words": [
+        {
+          "word": "assure",
+          "ipa": "/əˈʃʊr/",
+          "pos": "v.",
+          "meaning": "向……保证，使确信",
+          "mnemonic": "as-sure→向某人打包票(assure sb. that)",
+          "example": "The airline sought to assure passengers that all safety checks had been completed.",
+          "example_cn": "航空公司力图向乘客保证所有安全检查均已完成。"
+        },
+        {
+          "word": "ensure",
+          "ipa": "/ɪnˈʃʊr/",
+          "pos": "v.",
+          "meaning": "确保，保证（某事实现）",
+          "mnemonic": "en-(使)+sure→确保某事发生",
+          "example": "Regular audits are conducted to ensure full compliance with data protection laws.",
+          "example_cn": "定期审计旨在确保全面遵守数据保护法规。"
+        },
+        {
+          "word": "insure",
+          "ipa": "/ɪnˈʃʊr/",
+          "pos": "v.",
+          "meaning": "给……投保，上保险",
+          "mnemonic": "in-联想 insurance(保险)→投保",
+          "example": "Exporters typically insure high-value shipments against accidental loss at sea.",
+          "example_cn": "出口商通常会为高价值货物投保海上意外险。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_021",
+      "confusion_type": "both",
+      "title": "defer / differ",
+      "tip": "单双 f 与重音差异：defer(/dɪˈfɜː/)推迟或服从，differ(/ˈdɪfə/)不同、有分歧。",
+      "words": [
+        {
+          "word": "defer",
+          "ipa": "/dɪˈfɝ/",
+          "pos": "v.",
+          "meaning": "推迟，延期；遵从",
+          "mnemonic": "de-(向下放)+fer→把事情放一放即“推迟”",
+          "example": "The committee agreed to defer the final vote until additional evidence was gathered.",
+          "example_cn": "委员会同意将最终表决推迟到收集到更多证据之后。"
+        },
+        {
+          "word": "differ",
+          "ipa": "/ˈdɪfɚ/",
+          "pos": "v.",
+          "meaning": "不同，相异；意见不合",
+          "mnemonic": "联想 different→不同、有差异",
+          "example": "Climate scientists rarely differ on the fundamental causes of recent global warming.",
+          "example_cn": "气候科学家对于近期全球变暖的根本原因很少存在分歧。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_022",
+      "confusion_type": "both",
+      "title": "deferential / differential",
+      "tip": "派生自 defer 与 differ：deferential(恭敬顺从的)，differential(差别的、微分的)。",
+      "words": [
+        {
+          "word": "deferential",
+          "ipa": "/ˌdefəˈrɛnʃl/",
+          "pos": "adj.",
+          "meaning": "恭敬的，顺从的",
+          "mnemonic": "来自 defer to(遵从)→毕恭毕敬的",
+          "example": "Younger scholars maintained a deferential tone when questioning the senior professor.",
+          "example_cn": "年轻学者向资深教授提问时保持着恭敬的语气。"
+        },
+        {
+          "word": "differential",
+          "ipa": "/ˈdɪfəˈrɛnʃəl/",
+          "pos": "adj./n.",
+          "meaning": "差别的，差异的；差额",
+          "mnemonic": "来自 differ(不同)→有差别的、差额",
+          "example": "The report analyzed the wage differential between urban and rural regions.",
+          "example_cn": "该报告分析了城乡地区之间的工资差异。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_023",
+      "confusion_type": "both",
+      "title": "voracious / veracious",
+      "tip": "读音相同仅差 o/e：o 像张大嘴(贪婪的、如饥似渴的)，ver=truth(诚实的、真实的)。",
+      "words": [
+        {
+          "word": "voracious",
+          "ipa": "/vəˈreʃəs/",
+          "pos": "adj.",
+          "meaning": "贪婪的，狼吞虎咽的；求知欲极强的",
+          "mnemonic": "o 像张开大嘴吃东西→贪吃的、如饥似渴的",
+          "example": "Even as a child, she was a voracious reader who finished several novels each week.",
+          "example_cn": "即便在童年时期，她就是一名求知若渴的读者，每周能读完好几本小说。"
+        },
+        {
+          "word": "veracious",
+          "ipa": "/vəˈreʃəs/",
+          "pos": "adj.",
+          "meaning": "诚实的，真实的，准确的",
+          "mnemonic": "ver- 同 verify(核实)→真实的、诚实的",
+          "example": "Historians praised the chronicle as a remarkably veracious account of daily life.",
+          "example_cn": "历史学家称赞这部编年史极其真实地记录了当时的日常生活。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_024",
+      "confusion_type": "phonetic",
+      "title": "council / counsel",
+      "tip": "完全同音：cil 结尾是机构“理事会/委员会”，sel 结尾是动词/名词“劝告、律师”。",
+      "words": [
+        {
+          "word": "council",
+          "ipa": "/ˈkaʊnsl/",
+          "pos": "n.",
+          "meaning": "理事会，委员会，市政议会",
+          "mnemonic": "c-i-l 联想 city council→市政议会、委员会",
+          "example": "The city council voted to expand public green spaces along the riverfront.",
+          "example_cn": "市议会投票决定扩建沿河公共绿地。"
+        },
+        {
+          "word": "counsel",
+          "ipa": "/ˈkaʊnsl/",
+          "pos": "n./v.",
+          "meaning": "忠告，建议；法律顾问；劝告",
+          "mnemonic": "sel 联想 sell advice→提供建议、法律顾问",
+          "example": "Before signing the merger contract, executives sought independent legal counsel.",
+          "example_cn": "在签署合并合同前，高管们征询了独立法律顾问的意见。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_025",
+      "confusion_type": "phonetic",
+      "title": "cite / site / sight",
+      "tip": "三词完全同音 /saɪt/：c=quote(引用)，s-i-t-e(地点网站)，gh(视线风景)。",
+      "words": [
+        {
+          "word": "cite",
+          "ipa": "/saɪt/",
+          "pos": "v.",
+          "meaning": "引用，引证；表彰",
+          "mnemonic": "c 开头→论文 citation(引用)",
+          "example": "Students must accurately cite every academic source used in their dissertations.",
+          "example_cn": "学生必须准确引用论文中使用的每一条学术资料。"
+        },
+        {
+          "word": "site",
+          "ipa": "/saɪt/",
+          "pos": "n./v.",
+          "meaning": "地点，遗址；网站；选址",
+          "mnemonic": "website→站点、遗址",
+          "example": "Archaeologists uncovered bronze artifacts at the ancient settlement site.",
+          "example_cn": "考古学家在这处古代聚落遗址发掘出了青铜器。"
+        },
+        {
+          "word": "sight",
+          "ipa": "/saɪt/",
+          "pos": "n./v.",
+          "meaning": "视力；景象；看见",
+          "mnemonic": "同 light(光)有 gh→目光、景象",
+          "example": "The sudden sight of snow-capped peaks took the hikers' breath away.",
+          "example_cn": "突然映入眼帘的雪峰令徒步者叹为观止。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_026",
+      "confusion_type": "phonetic",
+      "title": "coarse / course",
+      "tip": "完全同音 /kɔːs/：含 a(sand 沙砾)→粗糙的，含 u(run 跑道)→课程、进程、航线。",
+      "words": [
+        {
+          "word": "coarse",
+          "ipa": "/kɔrs/",
+          "pos": "adj.",
+          "meaning": "粗糙的；粗俗的",
+          "mnemonic": "a 联想 rough sand→粗糙的",
+          "example": "The artisan used coarse sandpaper first before polishing the oak surface.",
+          "example_cn": "工匠在打磨橡木表面之前先用了粗砂纸。"
+        },
+        {
+          "word": "course",
+          "ipa": "/kɔːrs/",
+          "pos": "n.",
+          "meaning": "课程；过程；航线；一道菜",
+          "mnemonic": "of course / university course→课程、进程",
+          "example": "Over the course of five years, the startup grew into a regional leader.",
+          "example_cn": "在五年时间里，这家初创公司成长为行业区域领军者。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_027",
+      "confusion_type": "phonetic",
+      "title": "disburse / disperse",
+      "tip": "辅音 /b/ vs /p/ 极易听混：burse=purse(钱包)→拨款支付，sperse=scatter→驱散分散。",
+      "words": [
+        {
+          "word": "disburse",
+          "ipa": "/disˈbə:s/",
+          "pos": "v.",
+          "meaning": "支付，支出，拨付（款项）",
+          "mnemonic": "burse 像 purse(钱包)→从钱包里支出、拨款",
+          "example": "The foundation plans to disburse emergency grants to affected clinics this week.",
+          "example_cn": "该基金会计划本周向受影响的诊所拨付应急补助金。"
+        },
+        {
+          "word": "disperse",
+          "ipa": "/dɪˈspɝs/",
+          "pos": "v.",
+          "meaning": "分散，驱散，消散",
+          "mnemonic": "sperse=散开→人群或雾气散去",
+          "example": "Strong coastal winds helped disperse the dense morning smog before noon.",
+          "example_cn": "强劲的海岸风在正午前吹散了浓重的晨雾。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_028",
+      "confusion_type": "phonetic",
+      "title": "dual / duel",
+      "tip": "完全同音：a 结尾形容词“双重的”，e 结尾名词/动词“决斗”(像击剑争斗)。",
+      "words": [
+        {
+          "word": "dual",
+          "ipa": "/ˈdʊəl/",
+          "pos": "adj.",
+          "meaning": "双重的，两部分的",
+          "mnemonic": "-al 常见形容词后缀→双重的",
+          "example": "The new bridge serves a dual purpose by carrying both rail and highway traffic.",
+          "example_cn": "这座新桥兼具铁路和公路通行的双重功能。"
+        },
+        {
+          "word": "duel",
+          "ipa": "/ˈdjuːəl/",
+          "pos": "n./v.",
+          "meaning": "决斗，激烈竞争",
+          "mnemonic": "e 联想 enemy(对手)→两人决斗",
+          "example": "The championship final turned into a tense strategic duel between two veterans.",
+          "example_cn": "冠军决赛演变成两位老将之间紧张的战术对决。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_029",
+      "confusion_type": "phonetic",
+      "title": "flair / flare",
+      "tip": "完全同音 /fleə/：air(气质)→天赋才华，are 联想 fire(火)→闪耀、突然爆发。",
+      "words": [
+        {
+          "word": "flair",
+          "ipa": "/flɛr/",
+          "pos": "n.",
+          "meaning": "天赋，才华，独特眼光",
+          "mnemonic": "含 air(气质风度)→艺术天赋",
+          "example": "The young architect demonstrated an extraordinary flair for minimalist interior design.",
+          "example_cn": "这位年轻建筑师在极简室内设计方面展现出非凡的天赋。"
+        },
+        {
+          "word": "flare",
+          "ipa": "/flɛr/",
+          "pos": "v./n.",
+          "meaning": "突然燃起，爆发；信号弹，耀斑",
+          "mnemonic": "联想 flame(火焰)→火光闪耀、冲突爆发",
+          "example": "Tensions began to flare after both sides failed to reach a compromise.",
+          "example_cn": "在双方未能达成妥协后，紧张局势开始突然升级。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_030",
+      "confusion_type": "phonetic",
+      "title": "marshal / martial",
+      "tip": "完全同音 /ˈmɑːʃl/：marshal(整理集结/元帅)，martial 含 Mars(战神)→军事的、尚武的。",
+      "words": [
+        {
+          "word": "marshal",
+          "ipa": "/ˈmɑrʃəl/",
+          "pos": "v./n.",
+          "meaning": "整理，集结，调度；元帅",
+          "mnemonic": "sh→把队伍和论据整齐排好",
+          "example": "She was able to marshal persuasive statistical evidence to support her argument.",
+          "example_cn": "她能够组织起有说服力的统计证据来支持自己的论点。"
+        },
+        {
+          "word": "martial",
+          "ipa": "/ˈmɑːrʃl/",
+          "pos": "adj.",
+          "meaning": "军事的，战争的，尚武的",
+          "mnemonic": "来自战神 Mars→martial arts(武术)、军事的",
+          "example": "Traditional martial arts emphasize discipline and mental focus alongside physical skill.",
+          "example_cn": "传统武术在体能技巧之外同样强调自律与精神专注。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_031",
+      "confusion_type": "phonetic",
+      "title": "medal / meddle",
+      "tip": "完全同音 /ˈmedl/：medal(奖牌)，双 d 多事(meddle)→管闲事、瞎干涉。",
+      "words": [
+        {
+          "word": "medal",
+          "ipa": "/ˈmɛdl/",
+          "pos": "n.",
+          "meaning": "奖章，勋章，奖牌",
+          "mnemonic": "联想 metal(金属)→金属奖牌",
+          "example": "He received a national medal for his lifelong contributions to marine biology.",
+          "example_cn": "他因对海洋生物学的终身贡献而获得国家勋章。"
+        },
+        {
+          "word": "meddle",
+          "ipa": "/ˈmɛdl/",
+          "pos": "v.",
+          "meaning": "干涉，管闲事，乱动",
+          "mnemonic": "双 d 联想 middle(插手中间)→管闲事",
+          "example": "Advisors warned investors not to meddle in the startup's daily engineering decisions.",
+          "example_cn": "顾问警告投资者不要干涉初创公司的日常工程决策。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_032",
+      "confusion_type": "phonetic",
+      "title": "waive / wave",
+      "tip": "完全同音 /weɪv/：多一个 i(I give up)→自愿放弃权利/免除费用，wave→挥手、波浪。",
+      "words": [
+        {
+          "word": "waive",
+          "ipa": "/wev/",
+          "pos": "v.",
+          "meaning": "放弃（权利）；免除（费用）",
+          "mnemonic": "含 i→I give up 放弃要求、免除费用",
+          "example": "The university agreed to waive the application fee for low-income candidates.",
+          "example_cn": "该大学同意为低收入申请者免除申请费。"
+        },
+        {
+          "word": "wave",
+          "ipa": "/weɪv/",
+          "pos": "n./v.",
+          "meaning": "波浪，浪潮；挥手",
+          "mnemonic": "常见词→海浪、新浪潮",
+          "example": "A new wave of automation is reshaping global logistics and warehouse management.",
+          "example_cn": "新一轮自动化浪潮正在重塑全球物流与仓储管理。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_033",
+      "confusion_type": "phonetic",
+      "title": "altar / alter",
+      "tip": "完全同音 /ˈɔːltə/：a 像尖顶祭坛(altar)，er 结尾动词“改变”(alter)。",
+      "words": [
+        {
+          "word": "altar",
+          "ipa": "/ˈɔːltə/",
+          "pos": "n.",
+          "meaning": "祭坛，圣坛",
+          "mnemonic": "ar 结尾名词→古代祭坛",
+          "example": "Visitors admired the intricately carved stone altar inside the historic cathedral.",
+          "example_cn": "游客赞叹这座历史悠久的大教堂内雕刻精美的石祭坛。"
+        },
+        {
+          "word": "alter",
+          "ipa": "/ˈɔltɚ/",
+          "pos": "v.",
+          "meaning": "改变，更改，修改",
+          "mnemonic": "同 alternative(替代)→改变",
+          "example": "Climate change could permanently alter rainfall patterns across temperate zones.",
+          "example_cn": "气候变化可能会永久改变温带地区的降雨模式。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_034",
+      "confusion_type": "phonetic",
+      "title": "canvas / canvass",
+      "tip": "完全同音 /ˈkænvəs/：单 s 名词“帆布/画布”，双 s 动词“拉票、细查、征求意见”。",
+      "words": [
+        {
+          "word": "canvas",
+          "ipa": "/ˈkænvəs/",
+          "pos": "n.",
+          "meaning": "帆布，画布",
+          "mnemonic": "单 s→一张画布",
+          "example": "The painter applied bold brushstrokes across the huge linen canvas.",
+          "example_cn": "画家在巨大的亚麻画布上挥洒出大胆的笔触。"
+        },
+        {
+          "word": "canvass",
+          "ipa": "/ˈkænvəs/",
+          "pos": "v./n.",
+          "meaning": "游说拉票；细查，征求意见",
+          "mnemonic": "双 s 联想双倍奔走→挨家挨户征询意见",
+          "example": "Volunteers spent the weekend helping canvass local residents on transit improvements.",
+          "example_cn": "志愿者利用周末向当地居民广泛征询关于交通改善的意见。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_035",
+      "confusion_type": "phonetic",
+      "title": "chord / cord",
+      "tip": "完全同音 /kɔːd/：含 h(harmony 和声)→和弦/心弦，无 h→细绳、电线、脊髓。",
+      "words": [
+        {
+          "word": "chord",
+          "ipa": "/kɔrd/",
+          "pos": "n.",
+          "meaning": "和弦；心弦，共鸣",
+          "mnemonic": "h 联想 harmony(和声)→和弦、引起共鸣",
+          "example": "Her candid speech about workplace burnout struck a deep chord with young professionals.",
+          "example_cn": "她关于职场倦怠的坦诚演讲引起了年轻职场人的深刻共鸣。"
+        },
+        {
+          "word": "cord",
+          "ipa": "/kɔrd/",
+          "pos": "n.",
+          "meaning": "细绳，电线，索",
+          "mnemonic": "无 h→电源线(power cord)、声带(vocal cord)",
+          "example": "Make sure the charging cord is unplugged before cleaning the electronic device.",
+          "example_cn": "清洁电子设备前请务必拔下充电线。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_036",
+      "confusion_type": "phonetic",
+      "title": "phase / faze",
+      "tip": "完全同音 /feɪz/：ph 开头名词“阶段/时期”，f 开头动词“使惊慌、使气馁”。",
+      "words": [
+        {
+          "word": "phase",
+          "ipa": "/fez/",
+          "pos": "n./v.",
+          "meaning": "阶段，时期；分阶段实施",
+          "mnemonic": "ph→项目第一阶段(phase one)",
+          "example": "The vaccine candidate has successfully entered the third phase of clinical trials.",
+          "example_cn": "该候选疫苗已顺利进入第三阶段临床试验。"
+        },
+        {
+          "word": "faze",
+          "ipa": "/fez/",
+          "pos": "v.",
+          "meaning": "使惊慌，使狼狈，折磨（多用于否定）",
+          "mnemonic": "f 联想 fear→使害怕、惊慌",
+          "example": "Aggressive questioning from the panel did not seem to faze the experienced witness.",
+          "example_cn": "专家组犀利的提问似乎丝毫没有让这位经验丰富的证人慌乱。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_037",
+      "confusion_type": "phonetic",
+      "title": "rein / reign / rain",
+      "tip": "三词完全同音 /reɪn/：rein(缰绳/控制)，含 g(king 国王)→统治，rain→雨水。",
+      "words": [
+        {
+          "word": "rein",
+          "ipa": "/ren/",
+          "pos": "n./v.",
+          "meaning": "缰绳；控制，驾驭",
+          "mnemonic": "rein in(勒紧缰绳)→严格控制",
+          "example": "Central banks raised interest rates in an effort to rein in persistent inflation.",
+          "example_cn": "各国央行提高利率，试图遏制持续的通货膨胀。"
+        },
+        {
+          "word": "reign",
+          "ipa": "/ren/",
+          "pos": "n./v.",
+          "meaning": "统治时期；占主导地位",
+          "mnemonic": "含 g 联想 king→君主统治",
+          "example": "Commerce and arts flourished remarkably during the emperor's forty-year reign.",
+          "example_cn": "在皇帝长达四十年的统治时期，商业与艺术空前繁荣。"
+        },
+        {
+          "word": "rain",
+          "ipa": "/ren/",
+          "pos": "n./v.",
+          "meaning": "雨；大量落下",
+          "mnemonic": "基础词→雨水，注意与 rein/reign 听力辨析",
+          "example": "Unusually heavy summer rain replenished reservoirs across the northern plains.",
+          "example_cn": "异常充沛的夏季降雨补足了北方平原各地的水库蓄水。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_038",
+      "confusion_type": "visual",
+      "title": "abstain / attain / sustain",
+      "tip": "词根 -tain(拿住)：abs-(远离)戒除弃权，at-(到达)获得，sus-(从下托住)维持支撑。",
+      "words": [
+        {
+          "word": "abstain",
+          "ipa": "/əbˈsten/",
+          "pos": "v.",
+          "meaning": "戒除，节制；投弃权票",
+          "mnemonic": "abs-(离开)+tain→远离不做，弃权/戒除",
+          "example": "Three delegates chose to abstain from voting until the amendment was clarified.",
+          "example_cn": "三名代表在修正案得到澄清之前选择投弃权票。"
+        },
+        {
+          "word": "attain",
+          "ipa": "/əˈten/",
+          "pos": "v.",
+          "meaning": "达到，获得，实现",
+          "mnemonic": "at-(朝向)+tain(拿到)→努力获得",
+          "example": "Few athletes attain world-class fluency in both technical precision and endurance.",
+          "example_cn": "很少有运动员能在技术精准度与耐力两方面同时达到世界级水平。"
+        },
+        {
+          "word": "sustain",
+          "ipa": "/səˈsten/",
+          "pos": "v.",
+          "meaning": "维持，支撑；遭受（损失）",
+          "mnemonic": "sus-(下面)+tain(托住)→长期维持、可持续发展",
+          "example": "Wetland ecosystems help sustain biodiversity and filter agricultural runoff.",
+          "example_cn": "湿地生态系统有助于维持生物多样性并过滤农业径流。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_039",
+      "confusion_type": "visual",
+      "title": "access / assess / excess",
+      "tip": "词首双字母定词义：ac-(进入通道)访问使用，as-(坐在旁评估)评估，ex-(超出)过量。",
+      "words": [
+        {
+          "word": "access",
+          "ipa": "/ˈæksɛs/",
+          "pos": "n./v.",
+          "meaning": "通道，使用权；访问，获取",
+          "mnemonic": "ac-(朝向)+cess(走)→进入途径、获取权",
+          "example": "Expanding broadband access in remote villages can narrow the educational gap.",
+          "example_cn": "扩大偏远村庄的宽带接入能够缩小教育差距。"
+        },
+        {
+          "word": "assess",
+          "ipa": "/əˈsɛs/",
+          "pos": "v.",
+          "meaning": "评估，评定，估算",
+          "mnemonic": "双 s 对比打分→评估考核",
+          "example": "Environmental agencies must assess the ecological impact before approving the dam.",
+          "example_cn": "环保机构在批准大坝项目前必须评估其生态影响。"
+        },
+        {
+          "word": "excess",
+          "ipa": "/ˈɛkˈsɛs/",
+          "pos": "n./adj.",
+          "meaning": "过量，剩余；额外的",
+          "mnemonic": "ex-(超出)+cess(走)→走过头即“过量”",
+          "example": "Consuming sugar in excess significantly elevates the risk of metabolic disorders.",
+          "example_cn": "摄入过量糖分会显著增加患代谢紊乱的风险。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_040",
+      "confusion_type": "visual",
+      "title": "attribute / contribute / distribute",
+      "tip": "词根 -tribute(给予)：at-归因于，con-共同给予(贡献)，dis-分开给予(分发)。",
+      "words": [
+        {
+          "word": "attribute",
+          "ipa": "/əˈtrɪbjut/",
+          "pos": "v./n.",
+          "meaning": "把……归因于；属性，特质",
+          "mnemonic": "attribute A to B→把 A 归因于 B",
+          "example": "Analysts attribute the quarterly rebound primarily to stronger domestic demand.",
+          "example_cn": "分析师将本季度的反弹主要归因于更强劲的内需。"
+        },
+        {
+          "word": "contribute",
+          "ipa": "/kənˈtrɪbjut/",
+          "pos": "v.",
+          "meaning": "贡献，捐献；促成；投稿",
+          "mnemonic": "con-(共同)+tribute→共同出钱出力即贡献",
+          "example": "Small daily lifestyle adjustments can contribute substantially to long-term health.",
+          "example_cn": "日常微小的生活方式调整能为长期健康作出巨大贡献。"
+        },
+        {
+          "word": "distribute",
+          "ipa": "/dɪˈstrɪbjut/",
+          "pos": "v.",
+          "meaning": "分配，分发，散布",
+          "mnemonic": "dis-(分散)+tribute→分散发放",
+          "example": "Relief teams worked overnight to distribute clean water and blankets to residents.",
+          "example_cn": "救援队连夜向居民分发清洁饮用水和毛毯。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_041",
+      "confusion_type": "visual",
+      "title": "comprehensive / comprehensible",
+      "tip": "词尾 -ive 表“包罗万象的(全面的)”，-ible 表“可被……的(可理解的)”。",
+      "words": [
+        {
+          "word": "comprehensive",
+          "ipa": "/ˌkɑːmprɪˈhensɪv/",
+          "pos": "adj.",
+          "meaning": "全面的，综合的，详尽的",
+          "mnemonic": "-ive 主动包揽一切→全面的、综合的",
+          "example": "The ministry published a comprehensive review of urban housing affordability.",
+          "example_cn": "该部发布了一份关于城市住房可负担性的全面评估报告。"
+        },
+        {
+          "word": "comprehensible",
+          "ipa": "/ˈkɑmprɪˈhɛnsəbl/",
+          "pos": "adj.",
+          "meaning": "可理解的，明白易懂的",
+          "mnemonic": "-ible = able(能够被理解)→易懂的",
+          "example": "Good science journalists make complex genetic theories comprehensible to general readers.",
+          "example_cn": "优秀的科学记者能让复杂的遗传学理论为普通读者所理解。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_042",
+      "confusion_type": "visual",
+      "title": "conscience / conscious / conscientious",
+      "tip": "良心(science 装心里)，清醒意识(ous)，做事凭良心→认真尽责(conscientious)。",
+      "words": [
+        {
+          "word": "conscience",
+          "ipa": "/ˈkɑːnʃəns/",
+          "pos": "n.",
+          "meaning": "良心，道德心",
+          "mnemonic": "con-+science(知晓是非)→良心",
+          "example": "Driven by a guilty conscience, the witness decided to tell the whole truth.",
+          "example_cn": "在负罪良心的驱使下，证人决定说出全部真相。"
+        },
+        {
+          "word": "conscious",
+          "ipa": "/ˈkɑnʃəs/",
+          "pos": "adj.",
+          "meaning": "有意识的，清醒的；意识到的",
+          "mnemonic": "be conscious of→意识到、神志清醒的",
+          "example": "Modern consumers are increasingly conscious of the carbon footprint of their purchases.",
+          "example_cn": "现代消费者越来越意识到自己所购商品的碳足迹。"
+        },
+        {
+          "word": "conscientious",
+          "ipa": "/ˈkɑnʃɪˈɛnʃəs/",
+          "pos": "adj.",
+          "meaning": "认真的，勤勉尽责的，一丝不苟的",
+          "mnemonic": "由 conscience(良心)派生→凭良心做事即认真尽责",
+          "example": "A conscientious editor checks every citation and figure prior to publication.",
+          "example_cn": "一位认真尽责的编辑会在出版前核对每一条引文和每一个数据。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_043",
+      "confusion_type": "visual",
+      "title": "considerable / considerate",
+      "tip": "-able(值得考虑的量)→相当大的；-ate(会替人考虑的)→体贴周到的。",
+      "words": [
+        {
+          "word": "considerable",
+          "ipa": "/kənˈsɪdərəbl/",
+          "pos": "adj.",
+          "meaning": "相当大的，可观的，值得注意的",
+          "mnemonic": "大到不可忽略→相当可观的",
+          "example": "Developing a safe autonomous driving stack requires considerable long-term investment.",
+          "example_cn": "研发安全的自动驾驶技术栈需要相当可观的长期投入。"
+        },
+        {
+          "word": "considerate",
+          "ipa": "/kənˈsɪdərɪt/",
+          "pos": "adj.",
+          "meaning": "体贴的，替他人着想的，周到的",
+          "mnemonic": "-ate 联想 affectionate(关爱)→体贴周到的",
+          "example": "It was very considerate of the host to prepare vegetarian dishes for every guest.",
+          "example_cn": "主人为每位客人准备了素食菜肴，非常体贴周到。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_044",
+      "confusion_type": "visual",
+      "title": "contemptible / contemptuous",
+      "tip": "被动 -ible(令人鄙视的/卑劣的) vs 主动 -uous(满怀轻蔑的/鄙夷的)。",
+      "words": [
+        {
+          "word": "contemptible",
+          "ipa": "/kənˈtɛmptəbl/",
+          "pos": "adj.",
+          "meaning": "可鄙的，卑劣的，令人轻视的",
+          "mnemonic": "-ible 被动→值得被鄙视的",
+          "example": "Exploiting disaster victims through price gouging is universally condemned as contemptible.",
+          "example_cn": "趁灾哄抬物价剥削灾民被普遍谴责为可鄙行径。"
+        },
+        {
+          "word": "contemptuous",
+          "ipa": "/kənˈtɛmptʃuəs/",
+          "pos": "adj.",
+          "meaning": "轻蔑的，鄙视的，不屑一顾的",
+          "mnemonic": "-uous 充满……的→充满轻蔑的",
+          "example": "The critic gave a contemptuous dismissal of the hastily written screenplay.",
+          "example_cn": "评论家对这部仓促写就的剧本表现出一副轻蔑不屑的态度。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_045",
+      "confusion_type": "visual",
+      "title": "continual / continuous",
+      "tip": "continual(频频发生、有间断的)，continuous(连绵不断、无间断的)。",
+      "words": [
+        {
+          "word": "continual",
+          "ipa": "/kənˈtɪnjuəl/",
+          "pos": "adj.",
+          "meaning": "频繁的，反复不断的（可有短暂间断）",
+          "mnemonic": "-al 联想 interval(间隔)→时断时续但反复不断",
+          "example": "Continual interruptions from chat notifications eroded his afternoon concentration.",
+          "example_cn": "聊天通知频频打断，削弱了他下午的专注力。"
+        },
+        {
+          "word": "continuous",
+          "ipa": "/kənˈtɪnjʊəs/",
+          "pos": "adj.",
+          "meaning": "连续不断的，持续无间断的",
+          "mnemonic": "无停顿的一条直线→连续不断的",
+          "example": "The weather station recorded twelve hours of continuous rainfall across the valley.",
+          "example_cn": "气象站记录到山谷地区连续十二小时不间断的降雨。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_046",
+      "confusion_type": "visual",
+      "title": "credible / credulous / creditable",
+      "tip": "词根 cred(相信)：credible(可信的)，credulous(轻信的)，creditable(值得赞扬的)。",
+      "words": [
+        {
+          "word": "credible",
+          "ipa": "/ˈkrɛdəbl/",
+          "pos": "adj.",
+          "meaning": "可信的，可靠的",
+          "mnemonic": "cred(信)+ible(能)→可信的",
+          "example": "Journalists must verify rumors through at least two credible sources before publishing.",
+          "example_cn": "记者在发表报道前必须通过至少两个可靠消息源核实传闻。"
+        },
+        {
+          "word": "credulous",
+          "ipa": "/ˈkrɛdʒələs/",
+          "pos": "adj.",
+          "meaning": "轻信的，易受骗的",
+          "mnemonic": "-ulous(过于……)→太容易相信人的",
+          "example": "Online scammers frequently target credulous shoppers with unrealistic discounts.",
+          "example_cn": "网络诈骗者经常用不切实际的折扣诱骗轻信的购物者。"
+        },
+        {
+          "word": "creditable",
+          "ipa": "/ˈkredɪtəbl/",
+          "pos": "adj.",
+          "meaning": "值得称赞的，体面的",
+          "mnemonic": "来自 credit(荣誉功劳)→值得赞扬的",
+          "example": "Despite limited resources, the freshman debate team delivered a creditable performance.",
+          "example_cn": "尽管资源有限，大一辩论队仍交出了值得称赞的表现。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_047",
+      "confusion_type": "visual",
+      "title": "deduce / induce / seduce",
+      "tip": "词根 -duce(引导)：de-向下推理(演绎)，in-向内引发(诱导)，se-引偏正道(诱惑)。",
+      "words": [
+        {
+          "word": "deduce",
+          "ipa": "/dɪˈdʊs/",
+          "pos": "v.",
+          "meaning": "推论，演绎，推断",
+          "mnemonic": "de-(从一般到具体往下推)→演绎推断",
+          "example": "From the fossilized pollen, scientists were able to deduce the region's prehistoric climate.",
+          "example_cn": "科学家通过花粉化石推断出了该地区的史前气候。"
+        },
+        {
+          "word": "induce",
+          "ipa": "/ɪnˈdus/",
+          "pos": "v.",
+          "meaning": "引起，导致；劝诱",
+          "mnemonic": "in-(引入内部)→诱发、劝诱",
+          "example": "Prolonged exposure to blue light at night may induce delayed sleep onset.",
+          "example_cn": "夜间长时间暴露在蓝光下可能会导致入睡延迟。"
+        },
+        {
+          "word": "seduce",
+          "ipa": "/sɪˈdʊs/",
+          "pos": "v.",
+          "meaning": "诱惑，怂恿，勾引",
+          "mnemonic": "se-(偏离)+duce(引导)→引入歧途、诱惑",
+          "example": "Flashy promises of effortless wealth continue to seduce inexperienced investors.",
+          "example_cn": "不劳而获的浮华承诺不断诱惑着缺乏经验的投资者。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_048",
+      "confusion_type": "visual",
+      "title": "defective / deficient",
+      "tip": "defective(有瑕疵坏掉了)，deficient(数量或成分不足、缺乏的)。",
+      "words": [
+        {
+          "word": "defective",
+          "ipa": "/dɪˈfektɪv/",
+          "pos": "adj.",
+          "meaning": "有缺陷的，有毛病的，次品的",
+          "mnemonic": "来自 defect(瑕疵故障)→有质量缺陷的",
+          "example": "The automaker recalled thousands of vehicles to replace a defective braking sensor.",
+          "example_cn": "这家汽车制造商召回了数千辆汽车以更换有缺陷的制动传感器。"
+        },
+        {
+          "word": "deficient",
+          "ipa": "/dɪˈfɪʃnt/",
+          "pos": "adj.",
+          "meaning": "缺乏的，不足的，不充分的",
+          "mnemonic": "联想 sufficient(充足)的反义→不足、缺乏",
+          "example": "Soils deficient in nitrogen rarely yield high-protein cereal crops.",
+          "example_cn": "缺乏氮元素的土壤很少能产出高蛋白谷物。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_049",
+      "confusion_type": "visual",
+      "title": "deprive / derive",
+      "tip": "多一个 p(private 私有被夺走)→剥夺；无 p 联想 river(河流源头)→起源于、获得。",
+      "words": [
+        {
+          "word": "deprive",
+          "ipa": "/dɪˈpraɪv/",
+          "pos": "v.",
+          "meaning": "剥夺，使丧失",
+          "mnemonic": "de-(去掉)+prive(私有)→deprive sb. of sth. 剥夺",
+          "example": "Severe drought can deprive millions of rural households of reliable drinking water.",
+          "example_cn": "严重干旱可能会使数百万农村家庭失去可靠的饮用水。"
+        },
+        {
+          "word": "derive",
+          "ipa": "/dɪˈraɪv/",
+          "pos": "v.",
+          "meaning": "起源于；获得，推导出",
+          "mnemonic": "de-+rive(河源)→源自、从中获得",
+          "example": "Many modern English legal terms derive directly from medieval French and Latin.",
+          "example_cn": "许多现代英语法律术语直接源自中世纪法语和拉丁语。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_050",
+      "confusion_type": "visual",
+      "title": "economic / economical",
+      "tip": "无 -al 表学科领域“经济的”，多 -al 表花钱省“节俭的、划算的”。",
+      "words": [
+        {
+          "word": "economic",
+          "ipa": "/ˌikəˈnɑmɪk, ˌɛkəˈ-nɑmɪk/",
+          "pos": "adj.",
+          "meaning": "经济学的，经济上的",
+          "mnemonic": "economic growth/policy→与宏观经济相关",
+          "example": "Infrastructure modernization played a vital role in accelerating regional economic growth.",
+          "example_cn": "基础设施现代化在加速区域经济增长方面发挥了关键作用。"
+        },
+        {
+          "word": "economical",
+          "ipa": "/,ɛkəˈnɑmɪkl/",
+          "pos": "adj.",
+          "meaning": "节俭的，省钱的，实惠的",
+          "mnemonic": "多 al→精打细算、实惠节俭",
+          "example": "Hybrid vehicles are considerably more economical on fuel during daily city commutes.",
+          "example_cn": "混合动力汽车在日常城市通勤中明显更省油实惠。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_051",
+      "confusion_type": "visual",
+      "title": "exhaustive / exhausting",
+      "tip": "exhaust(耗尽)：-ive 把一切穷尽→详尽彻底的；-ing 把人精力耗尽→令人精疲力竭的。",
+      "words": [
+        {
+          "word": "exhaustive",
+          "ipa": "/ɪgˈzɔstɪv/",
+          "pos": "adj.",
+          "meaning": "彻底的，详尽无遗的",
+          "mnemonic": "穷尽所有细节→详尽彻底的",
+          "example": "After an exhaustive investigation, regulators identified the root cause of the outage.",
+          "example_cn": "经过详尽彻底的调查，监管机构查明了停电的根本原因。"
+        },
+        {
+          "word": "exhausting",
+          "ipa": "/ɪɡˈzɔːstɪŋ/",
+          "pos": "adj.",
+          "meaning": "令人精疲力竭的，非常累人的",
+          "mnemonic": "-ing 修饰事情让人累→精疲力竭的",
+          "example": "Working consecutive twelve-hour hospital shifts can be physically and emotionally exhausting.",
+          "example_cn": "连续上十二小时医院班在身心上都会令人精疲力竭。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_052",
+      "confusion_type": "visual",
+      "title": "historic / historical",
+      "tip": "historic(具历史里程碑意义的、载入史册的) vs historical(与历史有关的、史学的)。",
+      "words": [
+        {
+          "word": "historic",
+          "ipa": "/hɪˈstɔrɪk/",
+          "pos": "adj.",
+          "meaning": "具有历史意义的，载入史册的",
+          "mnemonic": "短词更重磅→历史性的重要时刻",
+          "example": "Nearly two hundred nations signed the historic climate accord in Paris.",
+          "example_cn": "近两百个国家在巴黎签署了这项具有历史意义的气候协定。"
+        },
+        {
+          "word": "historical",
+          "ipa": "/hɪˈstɔrɪkl/",
+          "pos": "adj.",
+          "meaning": "历史的，基于史实的，史学的",
+          "mnemonic": "-ical→泛指与历史相关的(如历史小说/史料)",
+          "example": "The museum digitized thousands of historical manuscripts for free public research.",
+          "example_cn": "博物馆将数千份历史手稿数字化，供公众免费研究。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_053",
+      "confusion_type": "visual",
+      "title": "imaginable / imaginary / imaginative",
+      "tip": "-able(可想象的)，-ary(虚构不存在的)，-ative(富有想象力的)。",
+      "words": [
+        {
+          "word": "imaginable",
+          "ipa": "/ɪˈmædʒɪnəbl/",
+          "pos": "adj.",
+          "meaning": "可想象的，想得到的",
+          "mnemonic": "常配 every/all→所能想象到的一切",
+          "example": "The lab tested the material under every imaginable temperature extreme.",
+          "example_cn": "实验室在每一种能想象到的极端温度下测试了这种材料。"
+        },
+        {
+          "word": "imaginary",
+          "ipa": "/ɪˈmædʒɪnɛri/",
+          "pos": "adj.",
+          "meaning": "虚构的，假想的，不存在的",
+          "mnemonic": "只在想象中存在→虚构的",
+          "example": "The novel is set in an imaginary archipelago isolated from the modern world.",
+          "example_cn": "这部小说以一座与现代世界隔绝的虚构群岛为背景。"
+        },
+        {
+          "word": "imaginative",
+          "ipa": "/ɪˈmædʒɪnətɪv/",
+          "pos": "adj.",
+          "meaning": "富有想象力的，有创意的",
+          "mnemonic": "-ative 形容人或作品有创造力→富有想象力的",
+          "example": "Judges praised her imaginative approach to repurposing discarded urban buildings.",
+          "example_cn": "评委称赞她改造废弃城市建筑的创意方法富有想象力。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_054",
+      "confusion_type": "visual",
+      "title": "respectable / respectful / respective",
+      "tip": "-able(受人尊敬的/体面的)，-ful(对人恭敬的)，-ive(各自的、分别的)。",
+      "words": [
+        {
+          "word": "respectable",
+          "ipa": "/rɪˈspektəbl/",
+          "pos": "adj.",
+          "meaning": "体面的，受人尊敬的，可观的",
+          "mnemonic": "able to be respected→值得尊敬的、体面的",
+          "example": "He built a respectable career in biomedical engineering over two decades.",
+          "example_cn": "二十年来他在生物医学工程领域建立了令人尊敬的事业。"
+        },
+        {
+          "word": "respectful",
+          "ipa": "/rɪˈspektfl/",
+          "pos": "adj.",
+          "meaning": "恭敬的，有礼貌的",
+          "mnemonic": "full of respect→对他人充满敬意的",
+          "example": "Participants maintained a respectful dialogue despite sharp ideological disagreements.",
+          "example_cn": "尽管意识形态分歧尖锐，与会者仍保持了相互尊重的对话。"
+        },
+        {
+          "word": "respective",
+          "ipa": "/rɪˈspɛktɪv/",
+          "pos": "adj.",
+          "meaning": "各自的，分别的",
+          "mnemonic": "仅作前置定语→各自的岗位/领域",
+          "example": "After the summit, delegates returned to their respective countries to draft action plans.",
+          "example_cn": "峰会结束后，代表们返回各自国家起草行动计划。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_055",
+      "confusion_type": "visual",
+      "title": "ascribe / inscribe / subscribe",
+      "tip": "词根 -scribe(写)：a-(写到某人名下)归因，in-(刻写进去)铭刻，sub-(在下方签名)订阅/赞同。",
+      "words": [
+        {
+          "word": "ascribe",
+          "ipa": "/əˈskraɪb/",
+          "pos": "v.",
+          "meaning": "把……归因于，把……归于",
+          "mnemonic": "ascribe A to B→同 attribute，归因于",
+          "example": "Critics ascribe the film's enduring appeal to its understated emotional authenticity.",
+          "example_cn": "影评人将这部电影经久不衰的魅力归因于其内敛真实的情感表达。"
+        },
+        {
+          "word": "inscribe",
+          "ipa": "/ɪnˈskraɪb/",
+          "pos": "v.",
+          "meaning": "刻写，题写，铭记",
+          "mnemonic": "in-(刻入)+scribe(写)→在碑或书页题字铭刻",
+          "example": "The names of the founding donors were chosen to inscribe along the marble archway.",
+          "example_cn": "创始捐赠者的名字被铭刻在大理石拱门上。"
+        },
+        {
+          "word": "subscribe",
+          "ipa": "/səbˈskraɪb/",
+          "pos": "v.",
+          "meaning": "订阅；赞成，同意（观点）",
+          "mnemonic": "sub-(在下面)+scribe(签名)→签字订阅或赞同",
+          "example": "Few modern sociologists subscribe to the notion that technology alone determines culture.",
+          "example_cn": "很少有现代社会学家赞同技术单方面决定文化的观点。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_056",
+      "confusion_type": "visual",
+      "title": "literal / literary / literate",
+      "tip": "词根 liter(文字)：literal(字面的)，literary(文学的)，literate(有读写能力的/有文化的)。",
+      "words": [
+        {
+          "word": "literal",
+          "ipa": "/ˈlɪtərəl/",
+          "pos": "adj.",
+          "meaning": "字面上的，逐字的，照字面意义的",
+          "mnemonic": "只看字母表面→字面的",
+          "example": "A purely literal translation often fails to capture the humor of local idioms.",
+          "example_cn": "纯粹字面上的翻译往往无法传达当地习语的幽默感。"
+        },
+        {
+          "word": "literary",
+          "ipa": "/lɪtərɛri/",
+          "pos": "adj.",
+          "meaning": "文学的，文艺的，书面的",
+          "mnemonic": "联想 library(图书馆)→文学作品的",
+          "example": "The seminar examines major literary movements of twentieth-century Europe.",
+          "example_cn": "这场研讨会探讨二十世纪欧洲的主要文学运动。"
+        },
+        {
+          "word": "literate",
+          "ipa": "/ˈlɪtərət/",
+          "pos": "adj.",
+          "meaning": "有读写能力的，识字的；精通某领域的",
+          "mnemonic": "反义 illiterate(文盲)→识字的、具备素养的",
+          "example": "Schools aim to help every student become digitally literate before graduation.",
+          "example_cn": "学校致力于帮助每名学生在毕业前具备数字素养。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_057",
+      "confusion_type": "visual",
+      "title": "sensible / sensitive / sensory",
+      "tip": "sensible(明智合理的)，sensitive(敏感的/易受伤的)，sensory(感官的、感觉神经的)。",
+      "words": [
+        {
+          "word": "sensible",
+          "ipa": "/ˈsɛnsəbl/",
+          "pos": "adj.",
+          "meaning": "明智的，合情理的，实用的",
+          "mnemonic": "have common sense→明智的、通情达理的",
+          "example": "Setting aside an emergency reserve is a sensible habit for young graduates.",
+          "example_cn": "预留应急储备金对年轻毕业生而言是一个明智的习惯。"
+        },
+        {
+          "word": "sensitive",
+          "ipa": "/ˈsɛnsətɪv/",
+          "pos": "adj.",
+          "meaning": "敏感的，灵敏的；体恤的",
+          "mnemonic": "对外界刺激反应快→敏感的、机密的",
+          "example": "Encryption safeguards sensitive medical records from unauthorized disclosure.",
+          "example_cn": "加密技术保护敏感的医疗记录免遭未经授权的泄露。"
+        },
+        {
+          "word": "sensory",
+          "ipa": "/ˈsɛnsəri/",
+          "pos": "adj.",
+          "meaning": "感官的，感觉的",
+          "mnemonic": "联想 sensor(传感器)→视觉/听觉等感官的",
+          "example": "Early childhood environments rich in sensory experiences support healthy brain growth.",
+          "example_cn": "富含感官体验的早期童年环境有助于大脑健康发育。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_058",
+      "confusion_type": "visual",
+      "title": "conserve / preserve / reserve",
+      "tip": "词根 -serve(保存)：con-(共同省着用)节约保护，pre-(提前防坏)保存维护，re-(留作后用)预订保留。",
+      "words": [
+        {
+          "word": "conserve",
+          "ipa": "/kənˈsɝv/",
+          "pos": "v.",
+          "meaning": "节约，保护（自然资源、能源）",
+          "mnemonic": "conserve water/energy→节约、保护资源",
+          "example": "Smart irrigation systems enable farms to conserve groundwater during dry summers.",
+          "example_cn": "智能灌溉系统使农场能够在干旱的夏季节约地下水。"
+        },
+        {
+          "word": "preserve",
+          "ipa": "/prɪˈzɝv/",
+          "pos": "v./n.",
+          "meaning": "保存，保护（免遭破坏）；保护区",
+          "mnemonic": "pre-(提前防护)→完好保存文物或食物",
+          "example": "Local architects collaborated to preserve the historic timber courtyards.",
+          "example_cn": "当地建筑师通力合作，以完好保存历史木构四合院。"
+        },
+        {
+          "word": "reserve",
+          "ipa": "/rɪˈzɝv/",
+          "pos": "v./n.",
+          "meaning": "预订，保留；储备；自然保护区",
+          "mnemonic": "re-(留回备用)→预订座位或保留意见",
+          "example": "Readers can reserve study rooms online up to seven days in advance.",
+          "example_cn": "读者最多可提前七天在线预订自习室。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_059",
+      "confusion_type": "visual",
+      "title": "assume / consume / presume / resume",
+      "tip": "词根 -sume(拿取)：as-假定承担，con-全部消耗，pre-预先推定/冒昧，re-重新开始(简历)。",
+      "words": [
+        {
+          "word": "assume",
+          "ipa": "/əˈsum/",
+          "pos": "v.",
+          "meaning": "假定，认为；承担（责任）",
+          "mnemonic": "as-(拿过来默认)→假定、承担角色",
+          "example": "Economists should not assume that consumer confidence rebounds automatically.",
+          "example_cn": "经济学家不应理所当然地假定消费者信心会自动反弹。"
+        },
+        {
+          "word": "consume",
+          "ipa": "/kənˈsum/",
+          "pos": "v.",
+          "meaning": "消耗，消费；吃喝",
+          "mnemonic": "con-(全部)+sume(拿光)→消耗、消费",
+          "example": "Data centers consume vast amounts of electricity for continuous server cooling.",
+          "example_cn": "数据中心为了持续冷却服务器消耗了大量电力。"
+        },
+        {
+          "word": "presume",
+          "ipa": "/prɪˈzum/",
+          "pos": "v.",
+          "meaning": "推定，假设（基于概率）；冒昧",
+          "mnemonic": "pre-(预先)+sume→依法推定（无罪推定）",
+          "example": "Under modern legal standards, defendants are required to presume innocence until proven guilty.",
+          "example_cn": "在现代法律标准下，被告在被证明有罪前应被推定无罪。"
+        },
+        {
+          "word": "resume",
+          "ipa": "/rɪˈzjuːm; ˈrɛzjʊmeɪ/",
+          "pos": "v./n.",
+          "meaning": "重新开始，恢复；简历",
+          "mnemonic": "re-(再次)+sume(拿起)→中断后恢复",
+          "example": "Ferry services will resume tomorrow morning once the coastal gale subsides.",
+          "example_cn": "一旦沿海大风平息，渡轮服务将于明早恢复。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_060",
+      "confusion_type": "visual",
+      "title": "avert / divert / invert",
+      "tip": "词根 -vert(转)：a-(转开避开)避免，di-(转分叉)转移注意力/改道，in-(向里翻转)倒置。",
+      "words": [
+        {
+          "word": "avert",
+          "ipa": "/əˈvɝt/",
+          "pos": "v.",
+          "meaning": "避免，防止；移开（目光）",
+          "mnemonic": "a-(away 转开)→及时避开灾难",
+          "example": "Prompt diplomatic talks helped avert a costly trade dispute between the neighbors.",
+          "example_cn": "及时的外交会谈帮助避免了一场代价高昂的邻国贸易争端。"
+        },
+        {
+          "word": "divert",
+          "ipa": "/dɪˈvɚt/",
+          "pos": "v.",
+          "meaning": "使改道，转移（资金、注意力）",
+          "mnemonic": "di-(分岔)+vert→分流改道、转移",
+          "example": "Engineers constructed a temporary canal to divert floodwater away from farmland.",
+          "example_cn": "工程师修建了一条临时渠道，将洪水引离农田。"
+        },
+        {
+          "word": "invert",
+          "ipa": "/ˈɪnvɝt/",
+          "pos": "v.",
+          "meaning": "使倒转，使颠倒",
+          "mnemonic": "in-(向内翻)+vert→上下倒置",
+          "example": "The optical lens tends to invert the projected image before the sensor corrects it.",
+          "example_cn": "该光学镜头在传感器校正前会使投影图像上下倒置。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_061",
+      "confusion_type": "visual",
+      "title": "expand / expend / extend",
+      "tip": "中间元音定词义：a(张大面积)扩张，e(同 spend)花费消耗，tend(拉长)延长延伸。",
+      "words": [
+        {
+          "word": "expand",
+          "ipa": "/ɪkˈspænd/",
+          "pos": "v.",
+          "meaning": "扩大，膨胀，拓展（业务）",
+          "mnemonic": "a 开口大→体积或规模扩张",
+          "example": "The biotechnology firm plans to expand its research facilities across Southeast Asia.",
+          "example_cn": "这家生物科技公司计划在东南亚扩建其研发设施。"
+        },
+        {
+          "word": "expend",
+          "ipa": "/ɪkˈspɛnd/",
+          "pos": "v.",
+          "meaning": "花费，消耗（时间、精力、资金）",
+          "mnemonic": "含 spend→耗费精力或资金",
+          "example": "Teams often expend excessive energy on minor formatting instead of core logic.",
+          "example_cn": "团队常常在细枝末节的格式上耗费过多精力，而忽视了核心逻辑。"
+        },
+        {
+          "word": "extend",
+          "ipa": "/ɪkˈstɛnd/",
+          "pos": "v.",
+          "meaning": "延长，延伸；提供（帮助）",
+          "mnemonic": "tend(拉伸)→延长截止日期或铁路线",
+          "example": "The library decided to extend its evening opening hours during final exam week.",
+          "example_cn": "图书馆决定在期末考试周延长晚间开放时间。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_062",
+      "confusion_type": "visual",
+      "title": "casual / causal",
+      "tip": "字母 s 与 u 换位：casual(随意的/偶然的)，causal 来自 cause(因果关系的)。",
+      "words": [
+        {
+          "word": "casual",
+          "ipa": "/ˈkæʒʊəl/",
+          "pos": "adj.",
+          "meaning": "随意的，非正式的；漫不经心的；临时的",
+          "mnemonic": "s 在前→随意轻松的(casual wear)",
+          "example": "Even a casual observer could notice the sharp decline in pedestrian traffic.",
+          "example_cn": "哪怕是不经意的旁观者也能注意到步行人流的急剧减少。"
+        },
+        {
+          "word": "causal",
+          "ipa": "/ˈkɔzl/",
+          "pos": "adj.",
+          "meaning": "因果关系的，构成原因的",
+          "mnemonic": "直接来自 cause(原因)→因果关系的",
+          "example": "Statistical correlation alone does not establish a direct causal link between two variables.",
+          "example_cn": "仅凭统计相关性并不能证明两个变量之间存在直接因果联系。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_063",
+      "confusion_type": "visual",
+      "title": "industrial / industrious",
+      "tip": "同源词 industry：-al 表“工业的、产业的”，-ous 表人“勤奋刻苦的”。",
+      "words": [
+        {
+          "word": "industrial",
+          "ipa": "/ɪnˈdʌstrɪəl/",
+          "pos": "adj.",
+          "meaning": "工业的，产业的",
+          "mnemonic": "-al 行业属性→工业革命(industrial revolution)",
+          "example": "Strict emission caps pushed industrial plants to adopt cleaner filtration technologies.",
+          "example_cn": "严格的排放上限促使工业厂房采用更清洁的过滤技术。"
+        },
+        {
+          "word": "industrious",
+          "ipa": "/ɪnˈdʌstrɪəs/",
+          "pos": "adj.",
+          "meaning": "勤劳的，勤奋刻苦的",
+          "mnemonic": "-ous 形容人的品质→像蜜蜂一样勤勉的",
+          "example": "Her industrious study habits earned her a full scholarship to the graduate program.",
+          "example_cn": "她勤奋刻苦的学习习惯为她赢得了研究生项目的全额奖学金。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_064",
+      "confusion_type": "visual",
+      "title": "negligent / negligible",
+      "tip": "词根 neg-lect(忽视)：-ent 主动疏忽的(玩忽职守的)，-ible 可被忽略的(微不足道的)。",
+      "words": [
+        {
+          "word": "negligent",
+          "ipa": "/ˈnɛɡlɪdʒənt/",
+          "pos": "adj.",
+          "meaning": "疏忽的，粗心大意的，玩忽职守的",
+          "mnemonic": "形容人做事疏忽大意→失职的",
+          "example": "The court ruled that the contractor had been negligent in inspecting the scaffolding.",
+          "example_cn": "法院裁定该承包商在检查脚手架方面存在玩忽职守行为。"
+        },
+        {
+          "word": "negligible",
+          "ipa": "/ˈnɛɡlɪdʒəbl/",
+          "pos": "adj.",
+          "meaning": "微不足道的，可以忽略不计的",
+          "mnemonic": "-ible(可被忽略)→小到可忽略不计的",
+          "example": "The minor temperature fluctuation had a negligible effect on the final chemical yield.",
+          "example_cn": "轻微的温度波动对最终的化学产率影响微乎其微。"
+        }
+      ]
+    },
+    {
+      "group_id": "cet6_grp_065",
+      "confusion_type": "visual",
+      "title": "intense / intensive",
+      "tip": "intense(程度强烈的、激烈的)，intensive(密集型的、精深的、加强的)。",
+      "words": [
+        {
+          "word": "intense",
+          "ipa": "/ɪnˈtɛns/",
+          "pos": "adj.",
+          "meaning": "强烈的，剧烈的，紧张的",
+          "mnemonic": "程度拉满→强烈的热浪/竞争",
+          "example": "Intense heatwaves across Europe prompted cities to open public cooling shelters.",
+          "example_cn": "席卷欧洲的强烈热浪促使各城市开放公共避暑场所。"
+        },
+        {
+          "word": "intensive",
+          "ipa": "/ɪnˈtɛnsɪv/",
+          "pos": "adj.",
+          "meaning": "密集的，集约的，强化的",
+          "mnemonic": "labor-intensive(劳动密集型)/ intensive training(强化训练)",
+          "example": "Candidates completed a six-week intensive language workshop before their overseas assignment.",
+          "example_cn": "候选人在海外派驻前完成了为期六周的强化语言研修。"
+        }
+      ]
+    }
+  ]
+}

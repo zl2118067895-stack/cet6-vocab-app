@@ -283,12 +283,12 @@ function showCurrentStudyWord(autoSpeak = true) {
     $('study-compare-panel').innerHTML = '';
   }
   $('study-compare-panel').classList.add('hidden');
-  $('btn-toggle-compare').textContent = '展开易混词对比 (C)';
+  $('btn-toggle-compare').innerHTML = '展开易混词对比<span class="hide-mobile"> (C)</span>';
 
   const hints = previewIntervals(store.getProgress(word.word_id), word.word_id);
-  $('btn-rate-forget').textContent = `忘记 1 · ${hints[Rating.FORGET]}`;
-  $('btn-rate-fuzzy').textContent = `模糊 2 · ${hints[Rating.FUZZY]}`;
-  $('btn-rate-know').textContent = `认识 3 · ${hints[Rating.KNOW]}`;
+  $('btn-rate-forget').innerHTML = `<span class="rate-main">忘记<span class="hide-mobile"> 1</span></span><span class="rate-sub">${escapeHtml(hints[Rating.FORGET])}</span>`;
+  $('btn-rate-fuzzy').innerHTML = `<span class="rate-main">模糊<span class="hide-mobile"> 2</span></span><span class="rate-sub">${escapeHtml(hints[Rating.FUZZY])}</span>`;
+  $('btn-rate-know').innerHTML = `<span class="rate-main">认识<span class="hide-mobile"> 3</span></span><span class="rate-sub">${escapeHtml(hints[Rating.KNOW])}</span>`;
 
   updateStudyProgressBar();
   if (autoSpeak && store.settings.auto_speak && currentPage === 'study') {
@@ -309,7 +309,9 @@ function toggleStudyComparePanel() {
   studyState.compareExpanded = !studyState.compareExpanded;
   const panel = $('study-compare-panel');
   panel.classList.toggle('hidden', !studyState.compareExpanded);
-  $('btn-toggle-compare').textContent = studyState.compareExpanded ? '收起易混词对比 (C)' : '展开易混词对比 (C)';
+  $('btn-toggle-compare').innerHTML = studyState.compareExpanded
+    ? '收起易混词对比<span class="hide-mobile"> (C)</span>'
+    : '展开易混词对比<span class="hide-mobile"> (C)</span>';
   if (studyState.compareExpanded) {
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -323,7 +325,7 @@ function playStudyGroupContrast() {
   if (!studyState.compareExpanded) {
     studyState.compareExpanded = true;
     $('study-compare-panel').classList.remove('hidden');
-    $('btn-toggle-compare').textContent = '收起易混词对比 (C)';
+    $('btn-toggle-compare').innerHTML = '收起易混词对比<span class="hide-mobile"> (C)</span>';
     $('study-compare-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   playConfusableGroup(studyState.currentGroup);

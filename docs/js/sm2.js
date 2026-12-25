@@ -77,9 +77,9 @@ export function previewIntervals(progress, wordId) {
 export function mergeProgressRecord(local, remote) {
   const cleanRemote = {
     word_id: String(remote.word_id),
-    easiness_factor: Number(remote.easiness_factor ?? DEFAULT_EF),
-    interval: Number(remote.interval ?? 0),
-    repetitions: Number(remote.repetitions ?? 0),
+    easiness_factor: Number(remote.easiness_factor !== undefined && remote.easiness_factor !== null ? remote.easiness_factor : DEFAULT_EF),
+    interval: Number(remote.interval !== undefined && remote.interval !== null ? remote.interval : 0),
+    repetitions: Number(remote.repetitions !== undefined && remote.repetitions !== null ? remote.repetitions : 0),
     next_review_at: String(remote.next_review_at || ''),
     wrong_count: Number(remote.wrong_count || 0),
     updated_at: String(remote.updated_at || ''),

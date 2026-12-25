@@ -9,9 +9,15 @@ export class WebTTSEngine {
     this.onActiveWord = null;
     this.onFinished = null;
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
       this._pickUsVoice();
-      window.speechSynthesis.addEventListener?.('voiceschanged', () => this._pickUsVoice());
+      try {
+        if (typeof window.speechSynthesis.addEventListener === 'function') {
+          window.speechSynthesis.addEventListener('voiceschanged', () => this._pickUsVoice());
+        } else if ('onvoiceschanged' in window.speechSynthesis) {
+          window.speechSynthesis.onvoiceschanged = () => this._pickUsVoice();
+        }
+      } catch (_) {}
     }
   }
 
@@ -113,12 +119,15 @@ export class WebTTSEngine {
     const gen = this.generation;
     const gap = pauseMs === null ? this.pauseMs : pauseMs;
 
-    if ('speechSynthesis' in window) {
+    if ('speechSynthesis' in window && window.speechSynthesis) {
+      const wasBusy = Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
       try {
         window.speechSynthesis.cancel();
       } catch (_) {}
-      // Tiny delay prevents iOS Safari from swallowing utterances immediately after cancel()
-      await this._sleep(40, gen);
+      // Only wait after cancelling an active utterance; keeping first tap synchronous preserves iOS Safari audio unlock
+      if (wasBusy) {
+        await this._sleep(40, gen);
+      }
     }
 
     for (let i = 0; i < cleaned.length; i += 1) {

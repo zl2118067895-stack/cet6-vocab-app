@@ -79,6 +79,7 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
   height: 100%;
   background: var(--bg);
   color: var(--text-primary);
@@ -86,6 +87,9 @@ html, body {
   font-size: 14px;
   line-height: 1.5;
   overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 .hidden {
@@ -95,12 +99,16 @@ html, body {
 /* Loading screen */
 .loading-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 999;
   background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 20px;
 }
 .loading-box {
   display: flex;
@@ -119,11 +127,17 @@ html, body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Shell layout */
+/* Shell layout — fixed to exact visible viewport across desktop, iOS Safari, Android & WeChat WebView */
 .app-shell {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
-  height: 100dvh;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .sidebar {
@@ -186,6 +200,8 @@ html, body {
   padding: 14px 26px 16px;
   gap: 10px;
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 .view.active {
   display: flex;
@@ -230,7 +246,11 @@ html, body {
 
 .study-scroll {
   flex: 1;
+  min-height: 0;
+  width: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -284,11 +304,15 @@ html, body {
   letter-spacing: 0.4px;
   text-align: center;
   line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .ipa-row {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .ipa-text {
@@ -564,12 +588,27 @@ button {
 }
 .rate-btn {
   flex: 1;
-  max-width: 190px;
+  min-width: 0;
+  max-width: 210px;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  padding: 10px 12px;
+  padding: 10px 10px;
   font-weight: 600;
   font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.rate-btn .rate-main {
+  font-weight: 600;
+}
+.rate-btn .rate-sub {
+  font-weight: 500;
+  opacity: 0.85;
+}
+.rate-btn .rate-sub::before {
+  content: "· ";
 }
 .rate-forget { color: var(--forget-fg); }
 .rate-forget:hover { background: var(--forget-bg); border-color: var(--forget-fg); }
@@ -803,7 +842,10 @@ button {
 /* Quiz Modal */
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 200;
   background: rgba(0, 0, 0, 0.55);
   display: flex;
@@ -814,8 +856,10 @@ button {
 .modal-card {
   width: 100%;
   max-width: 780px;
+  max-height: 92vh;
   max-height: 92dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -853,7 +897,7 @@ button {
 .quiz-feedback.bad { color: var(--forget-fg); }
 .quiz-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-/* Responsive Mobile Layout (iPhone / Android) */
+/* Responsive Mobile Layout (iPhone / Android / WeChat WebView) */
 @media (max-width: 767px) {
   .app-shell {
     flex-direction: column;
@@ -862,60 +906,250 @@ button {
     order: 2;
     width: 100%;
     height: auto;
+    flex-shrink: 0;
     flex-direction: row;
     justify-content: space-around;
     border-right: none;
     border-top: 1px solid var(--border);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     gap: 2px;
+    z-index: 20;
   }
   .nav-btn {
     flex: 1;
-    max-width: 74px;
+    min-width: 0;
+    max-width: 76px;
     height: 48px;
-    font-size: 10.5px;
+    font-size: 11px;
     gap: 2px;
+    padding: 4px 2px;
+  }
+  .nav-btn svg {
+    width: 18px;
+    height: 18px;
   }
   .main-stage {
     order: 1;
     flex: 1;
     min-height: 0;
+    width: 100%;
   }
   .view {
-    padding: 10px 12px 10px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 14px;
     gap: 8px;
   }
-  .main-card {
-    padding: 14px 14px;
-    border-radius: 14px;
+  .study-meta {
+    flex-wrap: wrap;
+    gap: 4px 8px;
   }
-  .word-title { font-size: 30px; }
+  .study-meta-left {
+    gap: 6px;
+    min-width: 0;
+  }
+  #study-sync-hint {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .main-card {
+    padding: 14px 12px;
+    border-radius: 14px;
+    gap: 6px;
+  }
+  .section-card {
+    padding: 14px 14px;
+  }
+  .sub-card {
+    padding: 9px 11px;
+  }
+  .word-title {
+    font-size: clamp(24px, 7.6vw, 32px);
+  }
+  .meaning-text {
+    font-size: 15.5px;
+  }
+  .example-text {
+    font-size: 13.5px;
+  }
+  .example-cn-text {
+    font-size: 12.5px;
+  }
+  .rich-body {
+    font-size: 12.5px;
+    line-height: 1.54;
+  }
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .compare-header {
+    gap: 6px;
+  }
+  .compare-header-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
   .study-bottom-bar {
     gap: 6px;
     flex-wrap: wrap;
+    padding-top: 6px;
   }
   .rate-btn {
-    padding: 11px 6px;
-    font-size: 12.5px;
+    flex: 1 1 0;
+    max-width: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 4px;
+    min-height: 50px;
+  }
+  .rate-btn .rate-main {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .rate-btn .rate-sub {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  .rate-btn .rate-sub::before {
+    content: "";
+  }
+  #study-feedback-bar .flat-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 40px;
+    padding: 8px 8px;
+    text-align: center;
   }
   .fb-next-btn {
+    order: -1;
     flex: 1 1 100%;
     min-width: 0;
+    min-height: 44px;
+    font-size: 14px;
   }
+  /* Lookup: single clean scroll flow on mobile */
   .lookup-layout {
+    flex: none;
     flex-direction: column;
+    gap: 10px;
   }
   .lookup-list-col {
     width: 100%;
-    max-height: 34dvh;
+    max-height: 220px;
+    flex-shrink: 0;
   }
+  .lookup-detail-col {
+    flex: none;
+    overflow: visible;
+  }
+  .detail-card {
+    padding: 14px 14px;
+  }
+  .detail-top-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .detail-word {
+    font-size: 24px;
+    overflow-wrap: anywhere;
+  }
+  /* Confusable notebook: single clean scroll flow on mobile */
+  #view-confusable .header-actions {
+    width: 100%;
+  }
+  #view-confusable .header-actions > button {
+    flex: 1;
+    min-height: 38px;
+    text-align: center;
+  }
+  #view-confusable .conf-list {
+    flex: none;
+    overflow: visible;
+  }
+  .conf-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  /* Stats, Sync & Settings */
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .stat-tile {
+    padding: 12px 12px;
+  }
+  .stat-num {
+    font-size: 21px;
+  }
+  .btn-row > button,
+  .btn-row > label {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+    min-height: 40px;
   }
   .form-row {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: 5px;
   }
-  .compact-search { max-width: none; }
-  .hide-mobile { display: none; }
+  .form-row > span:empty {
+    display: none;
+  }
+  /* Prevent iOS Safari input auto-zoom (must be >= 16px) */
+  .search-input,
+  .form-row input[type="text"],
+  .form-row input[type="url"],
+  .form-row input[type="password"],
+  .form-row input[type="number"],
+  .form-row select {
+    font-size: 16px;
+    min-height: 42px;
+    padding: 8px 11px;
+  }
+  .compact-search {
+    max-width: none;
+  }
+  .save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-bottom: 16px;
+  }
+  #btn-save-settings {
+    width: 100%;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  /* Quiz modal on mobile */
+  .modal-backdrop {
+    padding: 8px;
+    align-items: flex-end;
+  }
+  .modal-card {
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px;
+    max-height: 90vh;
+    max-height: 90dvh;
+  }
+  .quiz-prompt-text {
+    font-size: 15.5px;
+  }
+  .quiz-options {
+    grid-template-columns: 1fr;
+  }
+  .quiz-opt-btn {
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .quiz-footer {
+    justify-content: flex-end;
+  }
+  #quiz-next-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .hide-mobile {
+    display: none !important;
+  }
 }

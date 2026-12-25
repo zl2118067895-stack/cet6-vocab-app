@@ -42,18 +42,21 @@ export class VocabStore {
   }
 
   saveSettings(next) {
+    const pick = (v, fb) => (v !== undefined && v !== null ? v : fb);
     this.settings = {
       ...this.settings,
       ...next,
-      daily_new_limit: Math.max(5, Math.min(200, Number(next.daily_new_limit ?? this.settings.daily_new_limit) || 10)),
-      tts_rate: Math.max(100, Math.min(260, Number(next.tts_rate ?? this.settings.tts_rate) || 165)),
-      tts_pause_sec: Math.max(0.2, Math.min(2.5, Number(next.tts_pause_sec ?? this.settings.tts_pause_sec) || 0.8)),
-      sync_batch_size: Math.max(1, Math.min(100, Number(next.sync_batch_size ?? this.settings.sync_batch_size) || 10)),
-      supabase_url: String(next.supabase_url ?? this.settings.supabase_url).trim().replace(/\/+$/, ''),
-      supabase_key: String(next.supabase_key ?? this.settings.supabase_key).trim(),
-      user_id: String(next.user_id ?? this.settings.user_id).trim() || 'local_learner',
+      daily_new_limit: Math.max(5, Math.min(200, Number(pick(next.daily_new_limit, this.settings.daily_new_limit)) || 10)),
+      tts_rate: Math.max(100, Math.min(260, Number(pick(next.tts_rate, this.settings.tts_rate)) || 165)),
+      tts_pause_sec: Math.max(0.2, Math.min(2.5, Number(pick(next.tts_pause_sec, this.settings.tts_pause_sec)) || 0.8)),
+      sync_batch_size: Math.max(1, Math.min(100, Number(pick(next.sync_batch_size, this.settings.sync_batch_size)) || 10)),
+      supabase_url: String(pick(next.supabase_url, this.settings.supabase_url)).trim().replace(/\/+$/, ''),
+      supabase_key: String(pick(next.supabase_key, this.settings.supabase_key)).trim(),
+      user_id: String(pick(next.user_id, this.settings.user_id)).trim() || 'local_learner',
     };
-    localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(this.settings));
+    try {
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(this.settings));
+    } catch (_) {}
     return this.settings;
   }
 
@@ -73,7 +76,9 @@ export class VocabStore {
   }
 
   _saveProgress() {
-    localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(this.progress));
+    try {
+      localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(this.progress));
+    } catch (_) {}
   }
 
   _loadMeta() {
@@ -85,7 +90,9 @@ export class VocabStore {
   }
 
   _saveMeta() {
-    localStorage.setItem(STORAGE_META_KEY, JSON.stringify(this.meta));
+    try {
+      localStorage.setItem(STORAGE_META_KEY, JSON.stringify(this.meta));
+    } catch (_) {}
   }
 
   loadDataset(dataset) {

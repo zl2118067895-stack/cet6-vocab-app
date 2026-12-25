@@ -325,6 +325,24 @@ export class VocabStore {
     return headers;
   }
 
+  async _formatHttpError(resp) {
+    let detail = '';
+    try {
+      const txt = (await resp.text()).trim();
+      if (txt) {
+        try {
+          const obj = JSON.parse(txt);
+          detail = obj.message || obj.error_description || obj.hint || txt.slice(0, 120);
+        } catch {
+          detail = txt.slice(0, 120);
+        }
+      }
+    } catch {
+      // ignore body read failures
+    }
+    return detail ? `HTTP ${resp.status}（${detail}）` : `HTTP ${resp.status}`;
+  }
+
   async pullProgress() {
     if (this.effectiveSyncMode() !== 'supabase') {
       return { ok: true, mode: 'local', pulled: 0, message: '本地离线存储模式（填写 Supabase 密钥即可开启手机↔电脑双向同步）' };
@@ -333,7 +351,7 @@ export class VocabStore {
       const uid = encodeURIComponent(this.settings.user_id);
       const url = `${this.settings.supabase_url}/rest/v1/user_progress?user_id=eq.${uid}&select=*`;
       const resp = await fetch(url, { headers: this._supabaseHeaders() });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(await this._formatHttpError(resp));
       const rows = await resp.json();
       let applied = 0;
       for (const remote of rows || []) {
@@ -380,7 +398,7 @@ export class VocabStore {
         headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
         body: JSON.stringify(payload),
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(await this._formatHttpError(resp));
       for (const p of dirty) {
         if (this.progress[p.word_id]) this.progress[p.word_id].dirty = false;
       }

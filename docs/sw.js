@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet6-vocab-pwa-v2';
+const CACHE_NAME = 'cet6-vocab-pwa-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -38,18 +38,34 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin static assets; always hit network for Supabase REST calls
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
+  // Heavy static datasets & icons: cache-first for instant offline load
+  const isHeavyStatic = /\/(data\/|icon)/.test(url.pathname);
+  if (isHeavyStatic) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
           if (res && res.status === 200) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
           }
           return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+        });
+      })
+    );
+    return;
+  }
+
+  // App shell (HTML / CSS / JS): network-first with offline cache fallback so updates apply immediately
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });

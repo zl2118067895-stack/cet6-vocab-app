@@ -266,7 +266,9 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
         if (!w) continue;
         seen.add(wid);
         // If another device already completed this word via cloud sync, advance past it automatically
-        if (!requeueSet.has(wid) && store.isWordStudiedForFuture(wid)) {
+        const prog = store.getProgress(wid);
+        const syncedDone = Boolean(prog && !prog.dirty && store.isWordStudiedForFuture(wid));
+        if (syncedDone || (!requeueSet.has(wid) && store.isWordStudiedForFuture(wid))) {
           completedSet.add(wid);
         } else {
           restoredQueue.push(w);
@@ -333,19 +335,36 @@ function reconcileStudyQueueAfterPull() {
     reloadStudyQueue(false, { forceNew: false });
     return;
   }
-  // Mid-session: silently advance past future words already completed on another device
-  if (studyState.queue.length > 1) {
-    const head = studyState.queue[0];
-    const kept = [head];
-    for (let i = 1; i < studyState.queue.length; i += 1) {
-      const w = studyState.queue[i];
-      if (store.isWordStudiedForFuture(w.word_id)) {
-        studyState.completedIds.add(w.word_id);
-      } else {
-        kept.push(w);
-      }
+
+  // Mid-session: check EVERY queued word (including queue[0]!) against synced future progress
+  const prevHeadId = studyState.queue.length ? studyState.queue[0].word_id : null;
+  const kept = [];
+  let changed = false;
+
+  for (const w of studyState.queue) {
+    const p = store.getProgress(w.word_id);
+    const completedElsewhere = Boolean(p && !p.dirty && store.isWordStudiedForFuture(w.word_id));
+    if (completedElsewhere) {
+      studyState.completedIds.add(w.word_id);
+      changed = true;
+    } else {
+      kept.push(w);
     }
-    studyState.queue = kept;
+  }
+
+  if (!changed) return;
+
+  studyState.queue = kept;
+  studyState.initialTotal = Math.max(studyState.initialTotal, studyState.completedIds.size + studyState.queue.length);
+  const newHeadId = studyState.queue.length ? studyState.queue[0].word_id : null;
+
+  if (newHeadId !== prevHeadId) {
+    studyState.feedbackActive = false;
+    studyState.pendingFeedbackEntry = null;
+    studyState.pendingRequeueWord = null;
+    persistStudySession();
+    showCurrentStudyWord(false);
+  } else {
     persistStudySession();
     updateStudyProgressBar();
   }
@@ -1055,7 +1074,7 @@ function wireEvents() {
     $('sync-status-msg').textContent = res.message;
     $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
     refreshSyncView();
-    if (res.pulled > 0) reconcileStudyQueueAfterPull();
+    if (res.ok) reconcileStudyQueueAfterPull();
   };
   $('btn-sync-bi').addEventListener('click', () => runSync(() => store.syncBidirectional(), '正在双向同步...'));
   $('btn-sync-pull').addEventListener('click', () => runSync(() => store.pullProgress(), '正在拉取云端进度...'));
@@ -1177,7 +1196,19 @@ function wireEvents() {
     }
   });
 
-  // Flush dirty progress reliably with keepalive when mobile tab/PWA backgrounds or closes
+  // Flush on background/close AND auto-pull when returning to foreground/focus so Phone <-> PC stay in sync
+  let lastForegroundSyncMs = 0;
+  const syncOnForeground = () => {
+    if (store.effectiveSyncMode() !== 'supabase') return;
+    const nowMs = Date.now();
+    if (nowMs - lastForegroundSyncMs < 4000) return;
+    lastForegroundSyncMs = nowMs;
+    store.syncBidirectional().then((res) => {
+      $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+      refreshSyncView();
+      if (res.ok) reconcileStudyQueueAfterPull();
+    });
+  };
   const flushOnLeave = () => {
     persistStudySession();
     if (store.effectiveSyncMode() === 'supabase') {
@@ -1186,7 +1217,9 @@ function wireEvents() {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushOnLeave();
+    else if (document.visibilityState === 'visible') syncOnForeground();
   });
+  window.addEventListener('focus', syncOnForeground);
   window.addEventListener('pagehide', flushOnLeave);
 }
 
@@ -1211,13 +1244,13 @@ async function init() {
     populateSettingsForm();
     $('loading-overlay').classList.add('hidden');
 
-    // Startup background pull if Supabase configured
+    // Startup background bidirectional sync if Supabase configured
     if (store.effectiveSyncMode() === 'supabase') {
       $('study-sync-hint').textContent = '同步云端进度...';
-      store.pullProgress().then((res) => {
+      store.syncBidirectional().then((res) => {
         $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
         refreshSyncView();
-        if (res.pulled > 0) reconcileStudyQueueAfterPull();
+        if (res.ok) reconcileStudyQueueAfterPull();
       });
     } else {
       $('study-sync-hint').textContent = '本地离线模式';

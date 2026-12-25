@@ -9,14 +9,21 @@ export const Rating = {
   KNOW: 3,
 };
 
-export function nowIsoUtc() {
-  return new Date().toISOString().replace(/\.\d{3}Z$/, '+00:00');
+export function nowIsoUtc(ms = Date.now()) {
+  return new Date(ms).toISOString().replace('Z', '+00:00');
 }
 
 export function parseTsMs(isoStr) {
   if (!isoStr) return null;
   const ms = Date.parse(isoStr);
   return Number.isNaN(ms) ? null : ms;
+}
+
+export function strictlyNewerIsoUtc(prevIso) {
+  const prevMs = parseTsMs(prevIso);
+  const nowMs = Date.now();
+  const nextMs = prevMs !== null && prevMs >= nowMs ? prevMs + 5 : nowMs;
+  return nowIsoUtc(nextMs);
 }
 
 export function calculateNextReview(progress, wordId, rating, nowDate = new Date()) {
@@ -52,14 +59,18 @@ export function calculateNextReview(progress, wordId, rating, nowDate = new Date
   }
 
   const nextDue = new Date(nowDate.getTime() + newInterval * 86400 * 1000);
+  const prevUpdatedMs = parseTsMs(base.updated_at);
+  const updatedMs = prevUpdatedMs !== null && prevUpdatedMs >= nowDate.getTime()
+    ? prevUpdatedMs + 5
+    : nowDate.getTime();
   return {
     word_id: wordId,
     easiness_factor: newEf,
     interval: newInterval,
     repetitions: newReps,
-    next_review_at: nextDue.toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+    next_review_at: nowIsoUtc(nextDue.getTime()),
     wrong_count: newWrong,
-    updated_at: nowDate.toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+    updated_at: nowIsoUtc(updatedMs),
     dirty: true,
   };
 }

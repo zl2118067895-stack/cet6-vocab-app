@@ -11,7 +11,7 @@ import {
   renderSegmentsHtml,
 } from './diff.js';
 import { analyzeMorphology, renderMorphologyHtml, setMorphologyData } from './morphology.js';
-import { previewIntervals, Rating } from './sm2.js';
+import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
@@ -263,9 +263,24 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
     const saved = store.loadStudySession();
     if (saved && saved.date === today && Number(saved.batchSize) === batchSize && Array.isArray(saved.queueIds)) {
       const requeueSet = new Set(saved.requeueIds || []);
-      const completedSet = new Set((saved.completedIds || []).filter((id) => store.wordsById.has(id)));
+      // Only keep saved completedIds that are STILL completed for the future (drop relearned / reset / undone words)
+      const completedSet = new Set(
+        (saved.completedIds || []).filter((id) => store.wordsById.has(id) && store.isWordStudiedForFuture(id))
+      );
       const seen = new Set();
       const restoredQueue = [];
+
+      // First: prepend any explicitly due/relearned words (most recently relearned first)
+      const dueEntries = Object.values(store.progress)
+        .filter((p) => p && store.isWordDueNow(p.word_id) && store.wordsById.has(p.word_id))
+        .sort((a, b) => (parseTsMs(b.updated_at) || 0) - (parseTsMs(a.updated_at) || 0));
+      for (const p of dueEntries) {
+        const w = store.wordsById.get(p.word_id);
+        if (w && !seen.has(w.word_id)) {
+          seen.add(w.word_id);
+          restoredQueue.push(w);
+        }
+      }
 
       for (const wid of saved.queueIds) {
         if (seen.has(wid)) continue;
@@ -282,11 +297,25 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
         }
       }
 
+      // Refill if completed + queue shrank below batchSize (e.g. after remote undo/reset)
+      const targetQueueLen = Math.max(0, batchSize - completedSet.size);
+      if (restoredQueue.length < targetQueueLen) {
+        const extra = store.getStudyQueue(batchSize);
+        for (const w of extra) {
+          if (restoredQueue.length >= targetQueueLen) break;
+          if (!seen.has(w.word_id) && !completedSet.has(w.word_id)) {
+            seen.add(w.word_id);
+            restoredQueue.push(w);
+          }
+        }
+      }
+
       const restoredHistory = [];
       const historyIds = new Set();
       for (const h of saved.history || []) {
         const w = h && store.wordsById.get(h.word_id);
-        if (w) {
+        // Only restore history entries that are still completed or actively forgotten in queue
+        if (w && (completedSet.has(w.word_id) || requeueSet.has(w.word_id))) {
           restoredHistory.push({
             word: w,
             prevProgress: h.prevProgress || null,
@@ -301,10 +330,10 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
         .map((wid) => ({
           wid,
           w: store.wordsById.get(wid),
-          ts: String((store.getProgress(wid) || {}).updated_at || ''),
+          ts: parseTsMs((store.getProgress(wid) || {}).updated_at) || 0,
         }))
         .filter((x) => Boolean(x.w))
-        .sort((a, b) => a.ts.localeCompare(b.ts));
+        .sort((a, b) => a.ts - b.ts);
       for (const item of missingCompleted) {
         restoredHistory.push({
           word: item.w,
@@ -319,7 +348,7 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
       studyState.queue = cappedQueue;
       studyState.completedIds = completedSet;
       studyState.history = restoredHistory;
-      studyState.initialTotal = Math.min(batchSize, completedSet.size + cappedQueue.length) || (completedSet.size + cappedQueue.length);
+      studyState.initialTotal = completedSet.size + cappedQueue.length;
       restored = true;
     } else {
       // No local saved session today (e.g. second device after Supabase sync): resume partial daily batch
@@ -364,19 +393,63 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
   showCurrentStudyWord(autoSpeak);
 }
 
-function reconcileStudyQueueAfterPull() {
-  // If user hasn't started reviewing in this tab yet, safely rebuild/resume with remote progress
-  if (studyState.history.length === 0 && !studyState.feedbackActive) {
-    reloadStudyQueue(false, { forceNew: false });
+function reconcileStudyQueueAfterPull(syncRes = null) {
+  const batchSize = store.settings.daily_new_limit;
+
+  // Case 0: Cloud wipe ("清空全部进度") removed all previously synced records -> reset cleanly from word #1
+  if (syncRes && syncRes.removed > 0 && Object.keys(store.progress).length === 0) {
+    store.saveStudySession(null);
+    reloadStudyQueue(false, { forceNew: true });
+    if (studiedState.open) renderStudiedList();
     return;
   }
 
-  // Mid-session: check EVERY queued word (including queue[0]!) against synced future progress
+  // If user hasn't started reviewing in this tab yet, rebuild/resume cleanly from local + remote progress
+  if (studyState.history.length === 0 && !studyState.feedbackActive && (!syncRes || !syncRes.removed)) {
+    reloadStudyQueue(false, { forceNew: false });
+    if (studiedState.open) renderStudiedList();
+    return;
+  }
+
   const prevHeadId = studyState.queue.length ? studyState.queue[0].word_id : null;
-  const kept = [];
   let changed = false;
 
+  // 1. Check completedIds for any words that were RELEARNED, RESET, or UNDONE on another device
+  const pulledBackToQueue = [];
+  for (const wid of Array.from(studyState.completedIds)) {
+    if (!store.isWordStudiedForFuture(wid)) {
+      studyState.completedIds.delete(wid);
+      studyState.history = studyState.history.filter((h) => h.word.word_id !== wid);
+      const w = store.wordsById.get(wid);
+      if (w) pulledBackToQueue.push(w);
+      changed = true;
+    }
+  }
+
+  // 2. Check ALL explicitly due/relearned words from cloud (e.g. relearnWord or relearnAllStudied on other device)
+  const queueIdsNow = new Set(studyState.queue.map((w) => w.word_id));
+  const dueFromCloud = Object.values(store.progress)
+    .filter((p) => p && store.isWordDueNow(p.word_id) && store.wordsById.has(p.word_id))
+    .sort((a, b) => (parseTsMs(b.updated_at) || 0) - (parseTsMs(a.updated_at) || 0))
+    .map((p) => store.wordsById.get(p.word_id));
+
+  // Merge newly due words + undone words at the front of queue (deduplicated)
+  const toPrepend = [];
+  const prependedIds = new Set();
+  for (const w of [...dueFromCloud, ...pulledBackToQueue]) {
+    if (!w || prependedIds.has(w.word_id)) continue;
+    // Only prepend if not already at the front / or if freshly relearned/undone
+    if (!queueIdsNow.has(w.word_id)) {
+      prependedIds.add(w.word_id);
+      toPrepend.push(w);
+      changed = true;
+    }
+  }
+
+  // 3. Check EVERY queued word (including queue[0]!) against synced future progress (completed on other device)
+  const kept = [...toPrepend];
   for (const w of studyState.queue) {
+    if (prependedIds.has(w.word_id)) continue;
     const p = store.getProgress(w.word_id);
     const completedElsewhere = Boolean(p && !p.dirty && store.isWordStudiedForFuture(w.word_id));
     if (completedElsewhere) {
@@ -390,10 +463,28 @@ function reconcileStudyQueueAfterPull() {
     }
   }
 
+  // 4. Enforce strict batchSize cap (trim tail if relearn prepended words, or refill if remote undo shrank queue)
+  const maxQueueLen = Math.max(0, batchSize - studyState.completedIds.size);
+  if (kept.length > maxQueueLen && maxQueueLen > 0) {
+    kept.length = maxQueueLen;
+    changed = true;
+  } else if (kept.length < maxQueueLen) {
+    const existingIds = new Set([...studyState.completedIds, ...kept.map((w) => w.word_id)]);
+    for (const w of store.getStudyQueue(batchSize)) {
+      if (kept.length >= maxQueueLen) break;
+      if (!existingIds.has(w.word_id)) {
+        existingIds.add(w.word_id);
+        kept.push(w);
+        changed = true;
+      }
+    }
+  }
+
+  if (studiedState.open) renderStudiedList();
   if (!changed) return;
 
   studyState.queue = kept;
-  studyState.initialTotal = Math.max(studyState.initialTotal, studyState.completedIds.size + studyState.queue.length);
+  studyState.initialTotal = studyState.completedIds.size + studyState.queue.length;
   const newHeadId = studyState.queue.length ? studyState.queue[0].word_id : null;
 
   if (newHeadId !== prevHeadId) {
@@ -973,6 +1064,7 @@ function openStudiedModal() {
   $('studied-feedback').textContent = '';
   $('studied-modal').classList.remove('hidden');
   renderStudiedList();
+  triggerBackgroundSync(true);
 }
 
 function closeStudiedModal() {
@@ -1038,7 +1130,7 @@ function renderStudiedList() {
   });
 
   listEl.querySelectorAll('[data-relearn]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const wid = btn.dataset.relearn;
       const w = store.wordsById.get(wid);
       if (!w) return;
@@ -1059,12 +1151,17 @@ function renderStudiedList() {
       showCurrentStudyWord(false);
       refreshSyncView();
       renderStudiedList();
-      $('studied-feedback').textContent = `已将「${w.word}」设为重学并放到今日学习队首。`;
       if (store.effectiveSyncMode() === 'supabase') {
-        store.notifyWordReviewed((res) => {
-          $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
-          refreshSyncView();
-        });
+        $('studied-feedback').textContent = `已将「${w.word}」设为重学，正在同步到云端...`;
+        $('study-sync-hint').textContent = '同步中...';
+        const res = await store.pushDirtyProgress();
+        $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+        $('studied-feedback').textContent = res.ok
+          ? `已将「${w.word}」设为重学并同步到云端（已放到今日学习队首）。`
+          : `已将「${w.word}」设为本地重学，但云端同步失败：${res.message}`;
+        refreshSyncView();
+      } else {
+        $('studied-feedback').textContent = `已将「${w.word}」设为重学并放到今日学习队首。`;
       }
     });
   });
@@ -1109,15 +1206,32 @@ function saveSettingsFromForm(showHint = true) {
   }
 }
 
+let lastForegroundSyncMs = 0;
+function triggerBackgroundSync(force = false) {
+  if (store.effectiveSyncMode() !== 'supabase') return;
+  const nowMs = Date.now();
+  if (!force && nowMs - lastForegroundSyncMs < 1500) return;
+  lastForegroundSyncMs = nowMs;
+  store.syncBidirectional().then((res) => {
+    $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+    refreshSyncView();
+    if (res.ok) reconcileStudyQueueAfterPull(res);
+  });
+}
+
 function switchPage(page) {
   tts.stop();
   currentPage = page;
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${page}`));
 
-  if (page === 'lookup') refreshLookupView();
+  if (page === 'study') triggerBackgroundSync(false);
+  else if (page === 'lookup') refreshLookupView();
   else if (page === 'confusable') refreshConfusableView(false, true);
-  else if (page === 'sync') refreshSyncView();
+  else if (page === 'sync') {
+    refreshSyncView();
+    triggerBackgroundSync(false);
+  }
   else if (page === 'settings') populateSettingsForm();
 }
 
@@ -1166,12 +1280,13 @@ function wireEvents() {
     $('lookup-compare-panel').classList.toggle('hidden', !lookupState.compareExpanded);
     $('lookup-toggle-compare').textContent = lookupState.compareExpanded ? '收起易混词对比' : '展开易混词对比';
   });
-  $('lookup-add-today').addEventListener('click', () => {
+  $('lookup-add-today').addEventListener('click', async () => {
     if (!lookupState.selectedWord) return;
     const w = lookupState.selectedWord;
     store.scheduleForToday(w.word_id);
     $('lookup-feedback').textContent = `已将「${w.word}」加入今日复习队列。`;
     studyState.completedIds.delete(w.word_id);
+    studyState.history = studyState.history.filter((h) => h.word.word_id !== w.word_id);
     studyState.queue = studyState.queue.filter((item) => item.word_id !== w.word_id);
     studyState.queue.unshift(w);
     const maxQueueLen = Math.max(1, store.settings.daily_new_limit - studyState.completedIds.size);
@@ -1181,6 +1296,11 @@ function wireEvents() {
     studyState.initialTotal = studyState.completedIds.size + studyState.queue.length;
     persistStudySession();
     showCurrentStudyWord(false);
+    if (store.effectiveSyncMode() === 'supabase') {
+      const res = await store.pushDirtyProgress();
+      $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+      refreshSyncView();
+    }
   });
 
   // Confusable notebook controls
@@ -1235,7 +1355,7 @@ function wireEvents() {
     $('sync-status-msg').textContent = res.message;
     $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
     refreshSyncView();
-    if (res.ok) reconcileStudyQueueAfterPull();
+    if (res.ok) reconcileStudyQueueAfterPull(res);
   };
   $('btn-sync-bi').addEventListener('click', () => runSync(() => store.syncBidirectional(), '正在双向同步...'));
   $('btn-sync-pull').addEventListener('click', () => runSync(() => store.pullProgress(), '正在拉取云端进度...'));
@@ -1265,11 +1385,17 @@ function wireEvents() {
     reloadStudyQueue(false, { forceNew: true });
     refreshSyncView();
     renderStudiedList();
-    $('studied-feedback').textContent = `已将全部 ${count} 个已学词条加入今日重学队列（错词优先）。`;
     if (store.effectiveSyncMode() === 'supabase') {
+      $('studied-feedback').textContent = `正在将全部 ${count} 个已学词条重学状态同步到云端...`;
+      $('study-sync-hint').textContent = '同步中...';
       const res = await store.pushDirtyProgress();
       $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+      $('studied-feedback').textContent = res.ok
+        ? `已将全部 ${count} 个已学词条加入今日重学队列并同步到云端。`
+        : `本地已加入今日重学，但云端同步失败：${res.message}`;
       refreshSyncView();
+    } else {
+      $('studied-feedback').textContent = `已将全部 ${count} 个已学词条加入今日重学队列（错词优先）。`;
     }
   });
   $('btn-reset-all').addEventListener('click', async () => {
@@ -1417,18 +1543,6 @@ function wireEvents() {
   });
 
   // Flush on background/close AND auto-pull when returning to foreground/focus so Phone <-> PC stay in sync
-  let lastForegroundSyncMs = 0;
-  const syncOnForeground = () => {
-    if (store.effectiveSyncMode() !== 'supabase') return;
-    const nowMs = Date.now();
-    if (nowMs - lastForegroundSyncMs < 4000) return;
-    lastForegroundSyncMs = nowMs;
-    store.syncBidirectional().then((res) => {
-      $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
-      refreshSyncView();
-      if (res.ok) reconcileStudyQueueAfterPull();
-    });
-  };
   const flushOnLeave = () => {
     persistStudySession();
     if (store.effectiveSyncMode() === 'supabase') {
@@ -1437,9 +1551,9 @@ function wireEvents() {
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushOnLeave();
-    else if (document.visibilityState === 'visible') syncOnForeground();
+    else if (document.visibilityState === 'visible') triggerBackgroundSync(false);
   });
-  window.addEventListener('focus', syncOnForeground);
+  window.addEventListener('focus', () => triggerBackgroundSync(false));
   window.addEventListener('pagehide', flushOnLeave);
 }
 
@@ -1470,7 +1584,7 @@ async function init() {
       store.syncBidirectional().then((res) => {
         $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
         refreshSyncView();
-        if (res.ok) reconcileStudyQueueAfterPull();
+        if (res.ok) reconcileStudyQueueAfterPull(res);
       });
     } else {
       $('study-sync-hint').textContent = '本地离线模式';

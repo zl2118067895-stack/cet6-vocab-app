@@ -1,6 +1,12 @@
 // Local-First vocabulary store & Supabase PostgREST sync (100% compatible with Windows .exe)
 
-import { calculateNextReview, mergeProgressRecord, nowIsoUtc } from './sm2.js';
+import {
+  calculateNextReview,
+  mergeProgressRecord,
+  nowIsoUtc,
+  parseTsMs,
+  strictlyNewerIsoUtc,
+} from './sm2.js';
 
 const STORAGE_SETTINGS_KEY = 'cet6_pwa_settings_v1';
 const STORAGE_PROGRESS_KEY = 'cet6_pwa_progress_v1';
@@ -39,7 +45,7 @@ export class VocabStore {
     this.meta = this._loadMeta();
     this._completedSincePush = 0;
     this._pushTimer = null;
-    this._pushing = false;
+    this._pushPromise = null;
     this._pendingPush = false;
   }
 
@@ -125,17 +131,28 @@ export class VocabStore {
   isWordStudiedForFuture(wordId) {
     const p = this.progress[wordId];
     if (!p || !p.next_review_at) return false;
-    return Number(p.repetitions || 0) >= 1 && p.next_review_at > nowIsoUtc();
+    const dueMs = parseTsMs(p.next_review_at);
+    return Number(p.repetitions || 0) >= 1 && dueMs !== null && dueMs > Date.now();
+  }
+
+  isWordDueNow(wordId) {
+    const p = this.progress[wordId];
+    if (!p) return false;
+    // Explicit relearn / scheduleForToday sets repetitions=0 & interval=0 (clock-skew proof across devices)
+    if (Number(p.repetitions || 0) === 0 && Number(p.interval || 0) === 0) return true;
+    const dueMs = parseTsMs(p.next_review_at);
+    return dueMs !== null && dueMs <= Date.now();
   }
 
   getTodayCompletedIds() {
     const today = localDateKey();
-    const nowIso = nowIsoUtc();
+    const nowMs = Date.now();
     const list = [];
     for (const [wid, p] of Object.entries(this.progress)) {
       if (!p || !p.updated_at) continue;
       if (Number(p.repetitions || 0) < 1) continue;
-      if (!p.next_review_at || p.next_review_at <= nowIso) continue;
+      const dueMs = parseTsMs(p.next_review_at);
+      if (dueMs === null || dueMs <= nowMs) continue;
       const dt = new Date(p.updated_at);
       if (Number.isNaN(dt.getTime())) continue;
       if (localDateKey(dt) === today && this.wordsById.has(wid)) {
@@ -247,9 +264,12 @@ export class VocabStore {
       };
     }
     this._saveProgress();
-    // If undoing a newly-learned word that had already been synced to Supabase, remove it remotely too
-    if (!snapshot && wasSynced && this.effectiveSyncMode() === 'supabase') {
-      this.deleteRemoteProgressWord(wordId);
+    // If undoing a newly-learned word that was synced (or had an in-flight push), delete it remotely too
+    if (!snapshot && (wasSynced || this._pushPromise) && this.effectiveSyncMode() === 'supabase') {
+      const pending = this._pushPromise;
+      Promise.resolve(pending).finally(() => {
+        if (!this.progress[wordId]) this.deleteRemoteProgressWord(wordId);
+      });
     }
   }
 
@@ -294,34 +314,35 @@ export class VocabStore {
   }
 
   scheduleForToday(wordId) {
-    const ts = nowIsoUtc();
     const cur = this.progress[wordId];
-    this.progress[wordId] = cur
-      ? { ...cur, next_review_at: ts, updated_at: ts, dirty: true }
-      : {
-          word_id: wordId,
-          easiness_factor: 2.5,
-          interval: 0,
-          repetitions: 0,
-          next_review_at: ts,
-          wrong_count: 0,
-          updated_at: ts,
-          dirty: true,
-        };
+    const updatedTs = strictlyNewerIsoUtc(cur && cur.updated_at);
+    // Set next_review_at 60s in the past so clock skew between Phone and PC never delays due status
+    const dueTs = nowIsoUtc(Date.now() - 60000);
+    this.progress[wordId] = {
+      word_id: wordId,
+      easiness_factor: cur ? Number(cur.easiness_factor || 2.5) : 2.5,
+      interval: 0,
+      repetitions: 0,
+      next_review_at: dueTs,
+      wrong_count: cur ? Number(cur.wrong_count || 0) : 0,
+      updated_at: updatedTs,
+      dirty: true,
+    };
     this._saveProgress();
   }
 
   relearnWord(wordId) {
-    const ts = nowIsoUtc();
     const cur = this.progress[wordId];
+    const updatedTs = strictlyNewerIsoUtc(cur && cur.updated_at);
+    const dueTs = nowIsoUtc(Date.now() - 60000);
     this.progress[wordId] = {
       word_id: wordId,
       easiness_factor: 2.5,
       interval: 0,
       repetitions: 0,
-      next_review_at: ts,
+      next_review_at: dueTs,
       wrong_count: cur ? Number(cur.wrong_count || 0) : 0,
-      updated_at: ts,
+      updated_at: updatedTs,
       dirty: true,
     };
     this._saveProgress();
@@ -329,7 +350,7 @@ export class VocabStore {
   }
 
   relearnAllStudied() {
-    const ts = nowIsoUtc();
+    const dueTs = nowIsoUtc(Date.now() - 60000);
     const ids = Object.keys(this.progress);
     for (const wid of ids) {
       const cur = this.progress[wid];
@@ -339,9 +360,9 @@ export class VocabStore {
         easiness_factor: 2.5,
         interval: 0,
         repetitions: 0,
-        next_review_at: ts,
+        next_review_at: dueTs,
         wrong_count: Number(cur.wrong_count || 0),
-        updated_at: ts,
+        updated_at: strictlyNewerIsoUtc(cur.updated_at),
         dirty: true,
       };
     }
@@ -379,13 +400,12 @@ export class VocabStore {
   }
 
   listStudiedWords({ filter = 'all', search = '' } = {}) {
-    const nowIso = nowIsoUtc();
     const q = String(search || '').trim().toLowerCase();
     const rows = [];
     for (const [wid, prog] of Object.entries(this.progress)) {
       const word = this.wordsById.get(wid);
       if (!word || !prog) continue;
-      const isDueNow = Boolean(!prog.next_review_at || prog.next_review_at <= nowIso || Number(prog.repetitions || 0) === 0);
+      const isDueNow = this.isWordDueNow(wid);
       if (filter === 'wrong' && Number(prog.wrong_count || 0) <= 0) continue;
       if (filter === 'due' && !isDueNow) continue;
       if (q) {
@@ -401,17 +421,16 @@ export class VocabStore {
         const wd = Number(b.progress.wrong_count || 0) - Number(a.progress.wrong_count || 0);
         if (wd !== 0) return wd;
       }
-      return String(b.progress.updated_at || '').localeCompare(String(a.progress.updated_at || ''));
+      return (parseTsMs(b.progress.updated_at) || 0) - (parseTsMs(a.progress.updated_at) || 0);
     });
     return rows;
   }
 
   getStudyQueue(batchSize = this.settings.daily_new_limit) {
     const cap = Math.max(1, Number(batchSize) || 10);
-    const nowIso = nowIsoUtc();
     const due = [];
     for (const [wid, prog] of Object.entries(this.progress)) {
-      if (prog.next_review_at && prog.next_review_at <= nowIso) {
+      if (this.isWordDueNow(wid)) {
         const w = this.wordsById.get(wid);
         if (w) due.push({ w, prog });
       }
@@ -419,7 +438,7 @@ export class VocabStore {
     due.sort((a, b) => {
       const wd = (b.prog.wrong_count || 0) - (a.prog.wrong_count || 0);
       if (wd !== 0) return wd;
-      return String(a.prog.next_review_at).localeCompare(String(b.prog.next_review_at));
+      return (parseTsMs(b.prog.updated_at) || 0) - (parseTsMs(a.prog.updated_at) || 0);
     });
 
     const queue = due.slice(0, cap).map((x) => x.w);
@@ -477,13 +496,12 @@ export class VocabStore {
   }
 
   getStats() {
-    const nowIso = nowIsoUtc();
     const values = Object.values(this.progress);
     return {
       totalWords: this.allWords.length,
       totalGroups: this.orderedGroups.length,
       studiedWords: values.length,
-      dueToday: values.filter((p) => p.next_review_at && p.next_review_at <= nowIso).length,
+      dueToday: values.filter((p) => this.isWordDueNow(p.word_id)).length,
       masteredWords: values.filter((p) => p.repetitions >= 3 && p.interval >= 6).length,
       dirtyCount: values.filter((p) => p.dirty).length,
       lastSyncAt: this.meta.lastSyncAt || '尚未同步',
@@ -525,7 +543,7 @@ export class VocabStore {
 
   async pullProgress() {
     if (this.effectiveSyncMode() !== 'supabase') {
-      return { ok: true, mode: 'local', pulled: 0, message: '本地离线存储模式（填写 Supabase 密钥即可开启手机↔电脑双向同步）' };
+      return { ok: true, mode: 'local', pulled: 0, removed: 0, message: '本地离线存储模式（填写 Supabase 密钥即可开启手机↔电脑双向同步）' };
     }
     try {
       const uid = encodeURIComponent(this.settings.user_id);
@@ -534,20 +552,36 @@ export class VocabStore {
       if (!resp.ok) throw new Error(await this._formatHttpError(resp));
       const rows = await resp.json();
       let applied = 0;
+      const remoteIds = new Set();
       for (const remote of rows || []) {
         if (!remote || !remote.word_id) continue;
-        const { winner, changed } = mergeProgressRecord(this.progress[remote.word_id], remote);
+        const wid = String(remote.word_id);
+        remoteIds.add(wid);
+        const { winner, changed } = mergeProgressRecord(this.progress[wid], remote);
         if (changed) {
           this.progress[winner.word_id] = winner;
           applied += 1;
         }
       }
-      if (applied > 0) this._saveProgress();
+      // Prune previously-synced (dirty === false) local records that were deleted remotely (reset or undo)
+      let removed = 0;
+      const removedIds = [];
+      for (const [wid, local] of Object.entries(this.progress)) {
+        if (local && !local.dirty && !remoteIds.has(wid)) {
+          delete this.progress[wid];
+          removed += 1;
+          removedIds.push(wid);
+        }
+      }
+      if (applied > 0 || removed > 0) this._saveProgress();
       this.meta.lastSyncAt = nowIsoUtc();
       this._saveMeta();
-      return { ok: true, mode: 'supabase', pulled: applied, message: `已拉取并合并 ${applied} 条云端进度` };
+      const msg = removed > 0
+        ? `已拉取云端进度：更新 ${applied} 条，清理已重置 ${removed} 条`
+        : `已拉取并合并 ${applied} 条云端进度`;
+      return { ok: true, mode: 'supabase', pulled: applied, removed, removedIds, message: msg };
     } catch (err) {
-      return { ok: false, mode: 'supabase', pulled: 0, message: `拉取云端失败：${err.message}` };
+      return { ok: false, mode: 'supabase', pulled: 0, removed: 0, removedIds: [], message: `拉取云端失败：${err.message}` };
     }
   }
 
@@ -556,52 +590,74 @@ export class VocabStore {
       this._completedSincePush = 0;
       return { ok: true, mode: 'local', pushed: 0, message: '当前为本地模式，进度已安全保存在本机浏览器中。' };
     }
-    if (this._pushing && !keepalive) {
+    if (this._pushTimer) {
+      clearTimeout(this._pushTimer);
+      this._pushTimer = null;
+    }
+    if (this._pushPromise && !keepalive) {
       this._pendingPush = true;
-      return { ok: true, mode: 'supabase', pushed: 0, message: '正在后台同步中...' };
+      await this._pushPromise;
+      // After in-flight push finishes, push any newly dirtied rows right away
+      if (Object.values(this.progress).some((p) => p.dirty)) {
+        return this.pushDirtyProgress({ keepalive: false });
+      }
+      return { ok: true, mode: 'supabase', pushed: 0, message: '本地进度已是最新，无需推送。' };
     }
     const dirty = Object.values(this.progress).filter((p) => p.dirty);
     if (!dirty.length) {
       this._completedSincePush = 0;
       return { ok: true, mode: 'supabase', pushed: 0, message: '本地进度已是最新，无需推送。' };
     }
-    this._pushing = true;
-    try {
-      const url = `${this.settings.supabase_url}/rest/v1/user_progress?on_conflict=user_id,word_id`;
-      const payload = dirty.map((p) => ({
-        user_id: this.settings.user_id,
-        word_id: p.word_id,
-        easiness_factor: Math.round(Number(p.easiness_factor || 2.5) * 10000) / 10000,
-        interval: Math.trunc(Number(p.interval || 0)),
-        repetitions: Math.trunc(Number(p.repetitions || 0)),
-        next_review_at: p.next_review_at || nowIsoUtc(),
-        wrong_count: Math.trunc(Number(p.wrong_count || 0)),
-        updated_at: p.updated_at || nowIsoUtc(),
-      }));
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(payload),
-        keepalive: Boolean(keepalive),
-      });
-      if (!resp.ok) throw new Error(await this._formatHttpError(resp));
-      for (const p of dirty) {
-        if (this.progress[p.word_id]) this.progress[p.word_id].dirty = false;
+    // Snapshot exact updated_at sent for each dirty word so concurrent edits aren't wrongly cleared
+    const sentTsByWord = new Map(dirty.map((p) => [p.word_id, p.updated_at]));
+    const run = async () => {
+      try {
+        const url = `${this.settings.supabase_url}/rest/v1/user_progress?on_conflict=user_id,word_id`;
+        const payload = dirty.map((p) => ({
+          user_id: this.settings.user_id,
+          word_id: p.word_id,
+          easiness_factor: Math.round(Number(p.easiness_factor || 2.5) * 10000) / 10000,
+          interval: Math.trunc(Number(p.interval || 0)),
+          repetitions: Math.trunc(Number(p.repetitions || 0)),
+          next_review_at: p.next_review_at || nowIsoUtc(),
+          wrong_count: Math.trunc(Number(p.wrong_count || 0)),
+          updated_at: p.updated_at || nowIsoUtc(),
+        }));
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify(payload),
+          keepalive: Boolean(keepalive),
+        });
+        if (!resp.ok) throw new Error(await this._formatHttpError(resp));
+        for (const [wid, sentTs] of sentTsByWord.entries()) {
+          if (this.progress[wid] && this.progress[wid].updated_at === sentTs) {
+            this.progress[wid].dirty = false;
+          }
+        }
+        this._saveProgress();
+        this._completedSincePush = 0;
+        this.meta.lastSyncAt = nowIsoUtc();
+        this._saveMeta();
+        return { ok: true, mode: 'supabase', pushed: payload.length, message: `已推送 ${payload.length} 条学习进度到云端` };
+      } catch (err) {
+        return { ok: false, mode: 'supabase', pushed: 0, message: `推送云端失败：${err.message}` };
       }
-      this._saveProgress();
-      this._completedSincePush = 0;
-      this.meta.lastSyncAt = nowIsoUtc();
-      this._saveMeta();
-      return { ok: true, mode: 'supabase', pushed: payload.length, message: `已推送 ${payload.length} 条学习进度到云端` };
-    } catch (err) {
-      return { ok: false, mode: 'supabase', pushed: 0, message: `推送云端失败：${err.message}` };
-    } finally {
-      this._pushing = false;
-      if (this._pendingPush) {
-        this._pendingPush = false;
-        this.pushDirtyProgress();
+    };
+
+    const p = run();
+    if (!keepalive) {
+      this._pushPromise = p;
+      try {
+        return await p;
+      } finally {
+        if (this._pushPromise === p) this._pushPromise = null;
+        if (this._pendingPush) {
+          this._pendingPush = false;
+        }
       }
     }
+    return p;
   }
 
   async syncBidirectional() {
@@ -610,12 +666,15 @@ export class VocabStore {
     const pushRes = await this.pushDirtyProgress();
     if (!pushRes.ok) return pushRes;
     if (pushRes.mode === 'local') return pullRes;
+    const removedPart = pullRes.removed > 0 ? `，清理重置 ${pullRes.removed} 条` : '';
     return {
       ok: true,
       mode: 'supabase',
       pulled: pullRes.pulled,
+      removed: pullRes.removed || 0,
+      removedIds: pullRes.removedIds || [],
       pushed: pushRes.pushed,
-      message: `云端双向同步完成：拉取 ${pullRes.pulled} 条，推送 ${pushRes.pushed} 条`,
+      message: `云端双向同步完成：拉取 ${pullRes.pulled} 条${removedPart}，推送 ${pushRes.pushed} 条`,
     };
   }
 

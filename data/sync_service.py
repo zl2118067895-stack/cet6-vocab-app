@@ -124,13 +124,14 @@ class SupabaseRestBackend:
         self.vocab_url = vocab_url.strip()
         self.timeout = timeout
         self._session = requests.Session()
-        self._session.headers.update(
-            {
-                "apikey": self.api_key,
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            }
-        )
+        headers = {
+            "apikey": self.api_key,
+            "Content-Type": "application/json",
+        }
+        # Modern sb_publishable_ / sb_secret_ keys are not JWTs; only attach Bearer for legacy JWT keys
+        if self.api_key and not self.api_key.startswith("sb_"):
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        self._session.headers.update(headers)
 
     def fetch_progress(self, user_id: str) -> list[ReviewProgress]:
         endpoint = f"{self.base_url}/rest/v1/user_progress"

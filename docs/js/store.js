@@ -312,12 +312,17 @@ export class VocabStore {
 
   // --- Supabase PostgREST sync (identical schema to Python Windows app) ---
   _supabaseHeaders(extra = {}) {
-    return {
-      apikey: this.settings.supabase_key,
-      Authorization: `Bearer ${this.settings.supabase_key}`,
+    const key = String(this.settings.supabase_key || '').trim();
+    const headers = {
+      apikey: key,
       'Content-Type': 'application/json',
       ...extra,
     };
+    // Modern sb_publishable_ / sb_secret_ keys are not JWTs; only attach Bearer for legacy JWT keys
+    if (key && !key.startsWith('sb_')) {
+      headers.Authorization = `Bearer ${key}`;
+    }
+    return headers;
   }
 
   async pullProgress() {

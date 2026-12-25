@@ -497,10 +497,14 @@ export class VocabStore {
 
   getStats() {
     const values = Object.values(this.progress);
+    const studiedWords = values.filter((p) => Number(p.repetitions || 0) >= 1).length;
+    const relearnPending = values.filter((p) => Number(p.repetitions || 0) === 0).length;
     return {
       totalWords: this.allWords.length,
       totalGroups: this.orderedGroups.length,
-      studiedWords: values.length,
+      studiedWords,
+      relearnPending,
+      totalRecords: values.length,
       dueToday: values.filter((p) => this.isWordDueNow(p.word_id)).length,
       masteredWords: values.filter((p) => p.repetitions >= 3 && p.interval >= 6).length,
       dirtyCount: values.filter((p) => p.dirty).length,

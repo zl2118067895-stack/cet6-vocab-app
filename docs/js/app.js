@@ -297,6 +297,21 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
         }
       }
 
+      // Also reconcile today's cloud-completed words even if they weren't in old saved.queueIds
+      const todayDone = store.getTodayCompletedIds();
+      const partialToday = todayDone.length % batchSize;
+      if (partialToday > 0 && completedSet.size < partialToday) {
+        for (const wid of todayDone.slice(-partialToday)) {
+          completedSet.add(wid);
+        }
+      }
+      // Remove any newly merged completed words from restoredQueue
+      for (let i = restoredQueue.length - 1; i >= 0; i -= 1) {
+        if (completedSet.has(restoredQueue[i].word_id)) {
+          restoredQueue.splice(i, 1);
+        }
+      }
+
       // Refill if completed + queue shrank below batchSize (e.g. after remote undo/reset)
       const targetQueueLen = Math.max(0, batchSize - completedSet.size);
       if (restoredQueue.length < targetQueueLen) {
@@ -460,6 +475,27 @@ function reconcileStudyQueueAfterPull(syncRes = null) {
       changed = true;
     } else {
       kept.push(w);
+    }
+  }
+
+  // 3b. Also include today's cloud-completed words that weren't in our old local queueIds
+  const todayDone = store.getTodayCompletedIds();
+  const partialToday = todayDone.length % batchSize;
+  if (partialToday > 0 && studyState.completedIds.size < partialToday) {
+    for (const wid of todayDone.slice(-partialToday)) {
+      if (!studyState.completedIds.has(wid)) {
+        studyState.completedIds.add(wid);
+        const w = store.wordsById.get(wid);
+        if (w && !studyState.history.some((h) => h.word.word_id === wid)) {
+          studyState.history.push({ word: w, prevProgress: null, rating: Rating.KNOW });
+        }
+        changed = true;
+      }
+    }
+    for (let i = kept.length - 1; i >= 0; i -= 1) {
+      if (studyState.completedIds.has(kept[i].word_id)) {
+        kept.splice(i, 1);
+      }
     }
   }
 
@@ -1040,6 +1076,9 @@ function refreshSyncView() {
   $('stat-words').textContent = st.totalWords.toLocaleString();
   $('stat-groups').textContent = st.totalGroups.toLocaleString();
   $('stat-studied').textContent = st.studiedWords.toLocaleString();
+  $('stat-studied-hint').textContent = st.relearnPending > 0
+    ? `· ${st.relearnPending} 待重学 ›`
+    : '· 重学 ›';
   $('stat-dirty').textContent = st.dirtyCount.toLocaleString();
 
   const mode = store.effectiveSyncMode();
@@ -1077,14 +1116,16 @@ function closeStudiedModal() {
 function renderStudiedList() {
   const query = $('studied-search').value;
   const rows = store.listStudiedWords({ filter: studiedState.filter, search: query });
-  const totalStudied = Object.keys(store.progress).length;
-  $('studied-modal-count').textContent = `共 ${totalStudied} 个已学词条（当前显示 ${rows.length} 条）`;
-  $('btn-relearn-all').disabled = totalStudied === 0;
-  $('btn-reset-all').disabled = totalStudied === 0;
+  const st = store.getStats();
+  const totalRecords = st.totalRecords;
+  const pendingPart = st.relearnPending > 0 ? ` · 待重学/错词 ${st.relearnPending} 词` : '';
+  $('studied-modal-count').textContent = `已学 ${st.studiedWords} 词${pendingPart}（当前显示 ${rows.length} 条）`;
+  $('btn-relearn-all').disabled = totalRecords === 0;
+  $('btn-reset-all').disabled = totalRecords === 0;
 
   const listEl = $('studied-list');
   if (!rows.length) {
-    listEl.innerHTML = `<div class="muted-text center-empty">${totalStudied ? '当前筛选条件下暂无已学词条。' : '还没有已学词条，去「学习」页面背几个词吧。'}</div>`;
+    listEl.innerHTML = `<div class="muted-text center-empty">${totalRecords ? '当前筛选条件下暂无词条。' : '还没有已学词条，去「学习」页面背几个词吧。'}</div>`;
     return;
   }
 

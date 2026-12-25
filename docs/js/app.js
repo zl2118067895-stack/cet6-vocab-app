@@ -811,6 +811,11 @@ function wireEvents() {
     if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
   });
   $('btn-reveal-answer').addEventListener('click', toggleStudyAnswer);
+  $('study-card').addEventListener('click', (e) => {
+    if (studyState.answerRevealed || studyState.feedbackActive) return;
+    if (e.target.closest('button, a, input, select')) return;
+    toggleStudyAnswer();
+  });
   $('btn-toggle-compare').addEventListener('click', toggleStudyComparePanel);
   $('btn-rate-forget').addEventListener('click', () => rateCurrentStudyWord(Rating.FORGET));
   $('btn-rate-fuzzy').addEventListener('click', () => rateCurrentStudyWord(Rating.FUZZY));
@@ -929,6 +934,20 @@ function wireEvents() {
   // Settings controls
   $('set-theme').addEventListener('change', () => saveSettingsFromForm(true));
   $('btn-save-settings').addEventListener('click', () => saveSettingsFromForm(true));
+  $('btn-force-reload').addEventListener('click', async () => {
+    $('settings-hint').textContent = '正在检查并更新到最新版本...';
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch (_) {}
+    window.location.reload();
+  });
   $('btn-test-tts').addEventListener('click', () => {
     tts.configure({ ttsRate: Number($('set-rate').value), ttsPauseSec: Number($('set-pause').value) });
     tts.speakSequence(
@@ -1044,7 +1063,20 @@ async function init() {
     }
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (hadController && !reloaded) {
+          reloaded = true;
+          window.location.reload();
+        }
+      });
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then((reg) => {
+          if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+        })
+        .catch(() => {});
     }
   } catch (err) {
     $('loading-text').textContent = `加载出错：${err.message}`;

@@ -137,6 +137,7 @@ html, body {
   display: flex;
   width: 100%;
   height: 100%;
+  background: var(--bg);
   overflow: hidden;
 }
 
@@ -269,6 +270,10 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+}
+#study-card,
+#study-done-card {
+  margin: auto 0;
 }
 
 .section-card {
@@ -901,6 +906,7 @@ button {
 @media (max-width: 767px) {
   .app-shell {
     flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
   }
   .sidebar {
     order: 2;
@@ -935,7 +941,7 @@ button {
     width: 100%;
   }
   .view {
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 14px;
+    padding: 8px 12px 12px;
     gap: 8px;
   }
   .study-meta {
@@ -953,9 +959,9 @@ button {
     white-space: nowrap;
   }
   .main-card {
-    padding: 14px 12px;
-    border-radius: 14px;
-    gap: 6px;
+    padding: 20px 14px;
+    border-radius: 16px;
+    gap: 8px;
   }
   .section-card {
     padding: 14px 14px;

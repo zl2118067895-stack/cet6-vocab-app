@@ -284,6 +284,101 @@ export class VocabStore {
     this._saveProgress();
   }
 
+  relearnWord(wordId) {
+    const ts = nowIsoUtc();
+    const cur = this.progress[wordId];
+    this.progress[wordId] = {
+      word_id: wordId,
+      easiness_factor: 2.5,
+      interval: 0,
+      repetitions: 0,
+      next_review_at: ts,
+      wrong_count: cur ? Number(cur.wrong_count || 0) : 0,
+      updated_at: ts,
+      dirty: true,
+    };
+    this._saveProgress();
+    return this.progress[wordId];
+  }
+
+  relearnAllStudied() {
+    const ts = nowIsoUtc();
+    const ids = Object.keys(this.progress);
+    for (const wid of ids) {
+      const cur = this.progress[wid];
+      if (!cur) continue;
+      this.progress[wid] = {
+        word_id: wid,
+        easiness_factor: 2.5,
+        interval: 0,
+        repetitions: 0,
+        next_review_at: ts,
+        wrong_count: Number(cur.wrong_count || 0),
+        updated_at: ts,
+        dirty: true,
+      };
+    }
+    this._saveProgress();
+    this.saveStudySession(null);
+    return ids.length;
+  }
+
+  async resetAllProgress() {
+    if (this.effectiveSyncMode() === 'supabase') {
+      try {
+        const uid = encodeURIComponent(this.settings.user_id);
+        const url = `${this.settings.supabase_url}/rest/v1/user_progress?user_id=eq.${uid}`;
+        const resp = await fetch(url, {
+          method: 'DELETE',
+          headers: this._supabaseHeaders({ Prefer: 'return=minimal' }),
+        });
+        if (!resp.ok) throw new Error(await this._formatHttpError(resp));
+      } catch (err) {
+        return { ok: false, message: `清空云端进度失败：${err.message}` };
+      }
+    }
+    this.progress = {};
+    this._saveProgress();
+    this.saveStudySession(null);
+    this._completedSincePush = 0;
+    this.meta.lastSyncAt = nowIsoUtc();
+    this._saveMeta();
+    return {
+      ok: true,
+      message: this.effectiveSyncMode() === 'supabase'
+        ? '已清空本地与云端全部学习进度，现在可以从头重背。'
+        : '已清空本地全部学习进度，现在可以从头重背。',
+    };
+  }
+
+  listStudiedWords({ filter = 'all', search = '' } = {}) {
+    const nowIso = nowIsoUtc();
+    const q = String(search || '').trim().toLowerCase();
+    const rows = [];
+    for (const [wid, prog] of Object.entries(this.progress)) {
+      const word = this.wordsById.get(wid);
+      if (!word || !prog) continue;
+      const isDueNow = Boolean(!prog.next_review_at || prog.next_review_at <= nowIso || Number(prog.repetitions || 0) === 0);
+      if (filter === 'wrong' && Number(prog.wrong_count || 0) <= 0) continue;
+      if (filter === 'due' && !isDueNow) continue;
+      if (q) {
+        const hit =
+          word.word.toLowerCase().includes(q) ||
+          (word.meaning || '').toLowerCase().includes(q);
+        if (!hit) continue;
+      }
+      rows.push({ word, progress: prog, isDueNow });
+    }
+    rows.sort((a, b) => {
+      if (filter === 'wrong') {
+        const wd = Number(b.progress.wrong_count || 0) - Number(a.progress.wrong_count || 0);
+        if (wd !== 0) return wd;
+      }
+      return String(b.progress.updated_at || '').localeCompare(String(a.progress.updated_at || ''));
+    });
+    return rows;
+  }
+
   getStudyQueue(batchSize = this.settings.daily_new_limit) {
     const cap = Math.max(1, Number(batchSize) || 10);
     const nowIso = nowIsoUtc();

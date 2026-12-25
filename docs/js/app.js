@@ -60,6 +60,13 @@ const quizState = {
   correct: 0,
 };
 
+const studiedState = {
+  open: false,
+  filter: 'all',
+  resetArmed: false,
+  resetTimer: null,
+};
+
 const $ = (id) => document.getElementById(id);
 
 function applyTheme(theme) {
@@ -914,6 +921,113 @@ function refreshSyncView() {
   $('sync-meta').textContent = `当前词库版本：v${store.vocabVersion} · 通道：${modeDesc} · 用户 ID：${store.settings.user_id} · 最近同步：${st.lastSyncAt}`;
 }
 
+function disarmResetButton() {
+  studiedState.resetArmed = false;
+  if (studiedState.resetTimer) {
+    clearTimeout(studiedState.resetTimer);
+    studiedState.resetTimer = null;
+  }
+  $('btn-reset-all').textContent = '清空全部进度（从 0 重背）';
+}
+
+function openStudiedModal() {
+  studiedState.open = true;
+  disarmResetButton();
+  $('studied-feedback').textContent = '';
+  $('studied-modal').classList.remove('hidden');
+  renderStudiedList();
+}
+
+function closeStudiedModal() {
+  studiedState.open = false;
+  disarmResetButton();
+  tts.stop();
+  $('studied-modal').classList.add('hidden');
+}
+
+function renderStudiedList() {
+  const query = $('studied-search').value;
+  const rows = store.listStudiedWords({ filter: studiedState.filter, search: query });
+  const totalStudied = Object.keys(store.progress).length;
+  $('studied-modal-count').textContent = `共 ${totalStudied} 个已学词条（当前显示 ${rows.length} 条）`;
+  $('btn-relearn-all').disabled = totalStudied === 0;
+  $('btn-reset-all').disabled = totalStudied === 0;
+
+  const listEl = $('studied-list');
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="muted-text center-empty">${totalStudied ? '当前筛选条件下暂无已学词条。' : '还没有已学词条，去「学习」页面背几个词吧。'}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = rows
+    .slice(0, 200)
+    .map(({ word, progress, isDueNow }) => {
+      const reps = Number(progress.repetitions || 0);
+      const wrong = Number(progress.wrong_count || 0);
+      const interval = Number(progress.interval || 0);
+      const statusHtml = isDueNow
+        ? '<span class="studied-tag-due">待重学（今日到期）</span>'
+        : `<span>已复习 ${reps} 次 · 下次 ${interval} 天后</span>`;
+      const wrongHtml = wrong > 0 ? `<span class="studied-tag-wrong">错 ${wrong} 次</span>` : '';
+      return `
+        <div class="list-row studied-row">
+          <div class="studied-row-main">
+            <div class="list-row-top">
+              <span class="list-row-word">${escapeHtml(word.word)}</span>
+              ${word.ipa ? `<span class="subtle-text">${escapeHtml(word.ipa)}</span>` : ''}
+            </div>
+            <div class="list-row-mean">${escapeHtml((word.pos ? `${word.pos} ` : '') + word.meaning)}</div>
+            <div class="studied-row-meta">${statusHtml}${wrongHtml}</div>
+          </div>
+          <div class="studied-row-actions">
+            <button class="icon-ghost-btn" data-sspeak="${escapeHtml(word.word_id)}" title="美式朗读" aria-label="朗读">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
+            <button class="flat-btn relearn-btn${isDueNow ? ' is-due' : ''}" data-relearn="${escapeHtml(word.word_id)}">
+              ${isDueNow ? '待重学 · 插队' : '重学'}
+            </button>
+          </div>
+        </div>`;
+    })
+    .join('');
+
+  listEl.querySelectorAll('[data-sspeak]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const w = store.wordsById.get(btn.dataset.sspeak);
+      if (w) tts.speakWord(w.word, w.word_id, false);
+    });
+  });
+
+  listEl.querySelectorAll('[data-relearn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const wid = btn.dataset.relearn;
+      const w = store.wordsById.get(wid);
+      if (!w) return;
+      store.relearnWord(wid);
+      studyState.completedIds.delete(wid);
+      studyState.queue = studyState.queue.filter((item) => item.word_id !== wid);
+      studyState.queue.unshift(w);
+      studyState.initialTotal = Math.max(studyState.initialTotal, studyState.completedIds.size + studyState.queue.length);
+      studyState.feedbackActive = false;
+      studyState.pendingFeedbackEntry = null;
+      studyState.pendingRequeueWord = null;
+      persistStudySession();
+      showCurrentStudyWord(false);
+      refreshSyncView();
+      renderStudiedList();
+      $('studied-feedback').textContent = `已将「${w.word}」设为重学并放到今日学习队首。`;
+      if (store.effectiveSyncMode() === 'supabase') {
+        store.notifyWordReviewed((res) => {
+          $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
+          refreshSyncView();
+        });
+      }
+    });
+  });
+}
+
 function populateSettingsForm() {
   const s = store.settings;
   $('set-theme').value = s.theme;
@@ -1080,6 +1194,60 @@ function wireEvents() {
   $('btn-sync-pull').addEventListener('click', () => runSync(() => store.pullProgress(), '正在拉取云端进度...'));
   $('btn-sync-push').addEventListener('click', () => runSync(() => store.pushDirtyProgress(), '正在推送本地进度...'));
 
+  // Studied words & relearn modal controls
+  const studiedTile = $('tile-studied-btn');
+  studiedTile.addEventListener('click', openStudiedModal);
+  studiedTile.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStudiedModal(); }
+  });
+  $('studied-close').addEventListener('click', closeStudiedModal);
+  $('studied-modal').addEventListener('click', (e) => {
+    if (e.target === $('studied-modal')) closeStudiedModal();
+  });
+  document.querySelectorAll('#studied-filter-pills .filter-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#studied-filter-pills .filter-pill').forEach((p) => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      studiedState.filter = pill.dataset.sfilter;
+      renderStudiedList();
+    });
+  });
+  $('studied-search').addEventListener('input', renderStudiedList);
+  $('btn-relearn-all').addEventListener('click', async () => {
+    const count = store.relearnAllStudied();
+    reloadStudyQueue(false, { forceNew: true });
+    refreshSyncView();
+    renderStudiedList();
+    $('studied-feedback').textContent = `已将全部 ${count} 个已学词条加入今日重学队列（错词优先）。`;
+    if (store.effectiveSyncMode() === 'supabase') {
+      const res = await store.pushDirtyProgress();
+      $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+      refreshSyncView();
+    }
+  });
+  $('btn-reset-all').addEventListener('click', async () => {
+    if (!studiedState.resetArmed) {
+      studiedState.resetArmed = true;
+      $('btn-reset-all').textContent = '再次点击确认清空全部进度';
+      studiedState.resetTimer = setTimeout(disarmResetButton, 5000);
+      return;
+    }
+    disarmResetButton();
+    $('studied-feedback').textContent = '正在清空学习进度...';
+    const res = await store.resetAllProgress();
+    $('studied-feedback').textContent = res.message;
+    if (res.ok) {
+      reloadStudyQueue(false, { forceNew: true });
+      refreshSyncView();
+      renderStudiedList();
+      $('sync-status-msg').textContent = res.message;
+    }
+  });
+  $('btn-studied-go-study').addEventListener('click', () => {
+    closeStudiedModal();
+    switchPage('study');
+  });
+
   $('btn-export-backup').addEventListener('click', () => {
     const blob = new Blob([store.exportBackupJson()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1143,6 +1311,11 @@ function wireEvents() {
 
     const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
     if (['input', 'textarea', 'select'].includes(tag)) return;
+
+    if (studiedState.open) {
+      if (e.key === 'Escape') closeStudiedModal();
+      return;
+    }
 
     if (quizState.open) {
       if (e.key === 'Escape') { closeQuiz(); return; }

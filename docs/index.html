@@ -240,7 +240,10 @@
         <div class="stats-grid">
           <div class="stat-tile"><div id="stat-words" class="stat-num">0</div><div class="muted-text">内置六级词汇</div></div>
           <div class="stat-tile"><div id="stat-groups" class="stat-num">0</div><div class="muted-text">双维度易混词组</div></div>
-          <div class="stat-tile"><div id="stat-studied" class="stat-num">0</div><div class="muted-text">已学词条</div></div>
+          <div id="tile-studied-btn" class="stat-tile stat-tile-action" role="button" tabindex="0" title="点击查看已学词条并重学">
+            <div id="stat-studied" class="stat-num">0</div>
+            <div class="muted-text">已学词条 <span class="stat-action-hint">· 重学 ›</span></div>
+          </div>
           <div class="stat-tile"><div id="stat-dirty" class="stat-num">0</div><div class="muted-text">待同步变更</div></div>
         </div>
 
@@ -378,6 +381,41 @@
       <div class="quiz-footer">
         <span class="subtle-text hide-mobile">1-4 选词 · R 听音 · P 加重对比连读 · Space 下一题</span>
         <button id="quiz-next-btn" class="primary-btn hidden">下一题 (Space)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDIED WORDS & RELEARN MODAL -->
+  <div id="studied-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card studied-modal-card">
+      <div class="quiz-top">
+        <div class="header-title-group">
+          <span class="section-title">已学词条与重学</span>
+          <span id="studied-modal-count" class="muted-text"></span>
+        </div>
+        <button id="studied-close" class="ghost-btn">关闭</button>
+      </div>
+
+      <div class="filter-toolbar">
+        <div id="studied-filter-pills" class="filter-pills">
+          <button class="filter-pill selected" data-sfilter="all">全部已学</button>
+          <button class="filter-pill" data-sfilter="wrong">错词优先</button>
+          <button class="filter-pill" data-sfilter="due">待重学</button>
+        </div>
+        <input id="studied-search" class="search-input compact-search" type="search" placeholder="搜索已学英文或中文..." autocomplete="off" />
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-relearn-all" class="flat-btn">全部加入今日重学</button>
+        <button id="btn-reset-all" class="flat-btn danger-btn">清空全部进度（从 0 重背）</button>
+      </div>
+
+      <div id="studied-feedback" class="subtle-text"></div>
+      <div id="studied-list" class="scroll-list studied-list"></div>
+
+      <div class="quiz-footer">
+        <span class="subtle-text hide-mobile">点击任意词右侧「重学」可立即插队到今日学习列表最前</span>
+        <button id="btn-studied-go-study" class="primary-btn">立即去重学</button>
       </div>
     </div>
   </div>

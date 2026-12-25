@@ -797,7 +797,82 @@ button {
   border-radius: 13px;
   padding: 14px 16px;
 }
+.stat-tile-action {
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+.stat-tile-action:hover,
+.stat-tile-action:focus-visible {
+  border-color: var(--accent);
+  background: var(--subcard-bg);
+  outline: none;
+}
+.stat-action-hint {
+  color: var(--accent);
+  font-weight: 600;
+}
 .stat-num { font-size: 24px; font-weight: 600; }
+
+.danger-btn {
+  color: var(--forget-fg);
+}
+.danger-btn:hover {
+  border-color: var(--forget-fg);
+  background: var(--forget-bg);
+}
+.studied-modal-card {
+  max-height: 88vh;
+  max-height: 88dvh;
+}
+.studied-list {
+  max-height: 46vh;
+  min-height: 120px;
+}
+.studied-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: default;
+}
+.studied-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.studied-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.studied-tag-wrong {
+  color: var(--forget-fg);
+  font-weight: 600;
+}
+.studied-tag-due {
+  color: var(--accent);
+  font-weight: 600;
+}
+.studied-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.relearn-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.relearn-btn.is-due {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 
 .form-card { gap: 10px; }
 .form-row {

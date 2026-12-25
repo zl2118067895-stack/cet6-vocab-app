@@ -313,10 +313,13 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
         });
       }
 
-      studyState.queue = restoredQueue;
+      const maxQueueLen = Math.max(0, batchSize - completedSet.size);
+      const cappedQueue = restoredQueue.slice(0, maxQueueLen > 0 ? maxQueueLen : (requeueSet.size > 0 ? restoredQueue.length : 0));
+
+      studyState.queue = cappedQueue;
       studyState.completedIds = completedSet;
       studyState.history = restoredHistory;
-      studyState.initialTotal = Math.max(Number(saved.initialTotal) || 0, completedSet.size + restoredQueue.length);
+      studyState.initialTotal = Math.min(batchSize, completedSet.size + cappedQueue.length) || (completedSet.size + cappedQueue.length);
       restored = true;
     } else {
       // No local saved session today (e.g. second device after Supabase sync): resume partial daily batch
@@ -1041,9 +1044,14 @@ function renderStudiedList() {
       if (!w) return;
       store.relearnWord(wid);
       studyState.completedIds.delete(wid);
+      studyState.history = studyState.history.filter((h) => h.word.word_id !== wid);
       studyState.queue = studyState.queue.filter((item) => item.word_id !== wid);
       studyState.queue.unshift(w);
-      studyState.initialTotal = Math.max(studyState.initialTotal, studyState.completedIds.size + studyState.queue.length);
+      const maxQueueLen = Math.max(1, store.settings.daily_new_limit - studyState.completedIds.size);
+      while (studyState.queue.length > maxQueueLen) {
+        studyState.queue.pop();
+      }
+      studyState.initialTotal = studyState.completedIds.size + studyState.queue.length;
       studyState.feedbackActive = false;
       studyState.pendingFeedbackEntry = null;
       studyState.pendingRequeueWord = null;
@@ -1160,14 +1168,19 @@ function wireEvents() {
   });
   $('lookup-add-today').addEventListener('click', () => {
     if (!lookupState.selectedWord) return;
-    store.scheduleForToday(lookupState.selectedWord.word_id);
-    $('lookup-feedback').textContent = `已将「${lookupState.selectedWord.word}」加入今日复习队列。`;
-    if (!studyState.queue.some((w) => w.word_id === lookupState.selectedWord.word_id)) {
-      studyState.queue.push(lookupState.selectedWord);
-      studyState.initialTotal = Math.max(studyState.initialTotal, studyState.completedIds.size + studyState.queue.length);
-      persistStudySession();
-      updateStudyProgressBar();
+    const w = lookupState.selectedWord;
+    store.scheduleForToday(w.word_id);
+    $('lookup-feedback').textContent = `已将「${w.word}」加入今日复习队列。`;
+    studyState.completedIds.delete(w.word_id);
+    studyState.queue = studyState.queue.filter((item) => item.word_id !== w.word_id);
+    studyState.queue.unshift(w);
+    const maxQueueLen = Math.max(1, store.settings.daily_new_limit - studyState.completedIds.size);
+    while (studyState.queue.length > maxQueueLen) {
+      studyState.queue.pop();
     }
+    studyState.initialTotal = studyState.completedIds.size + studyState.queue.length;
+    persistStudySession();
+    showCurrentStudyWord(false);
   });
 
   // Confusable notebook controls

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet6-vocab-pwa-v16';
+const CACHE_NAME = 'cet6-vocab-pwa-v17';
 const CORE_ASSETS = [
   './',
   './index.html',

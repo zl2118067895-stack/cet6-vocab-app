@@ -52,7 +52,9 @@ export class VocabStore {
   _loadSettings() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}');
-      return { ...DEFAULT_SETTINGS, ...raw };
+      return raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? { ...DEFAULT_SETTINGS, ...raw }
+        : { ...DEFAULT_SETTINGS };
     } catch (_) {
       return { ...DEFAULT_SETTINGS };
     }
@@ -86,7 +88,7 @@ export class VocabStore {
   _loadProgress() {
     try {
       const obj = JSON.parse(localStorage.getItem(STORAGE_PROGRESS_KEY) || '{}');
-      return obj && typeof obj === 'object' ? obj : {};
+      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
     } catch (_) {
       return {};
     }
@@ -100,7 +102,8 @@ export class VocabStore {
 
   _loadMeta() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_META_KEY) || '{}') || {};
+      const obj = JSON.parse(localStorage.getItem(STORAGE_META_KEY) || '{}');
+      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
     } catch (_) {
       return {};
     }
@@ -115,7 +118,7 @@ export class VocabStore {
   loadStudySession() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_SESSION_KEY) || 'null');
-      return raw && typeof raw === 'object' ? raw : null;
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
     } catch (_) {
       return null;
     }
@@ -196,7 +199,10 @@ export class VocabStore {
       };
       this.wordsById.set(wid, entry);
       if (entry.group_id && this.groupsById.has(entry.group_id)) {
-        this.groupsById.get(entry.group_id).words.push(entry);
+        const grpWords = this.groupsById.get(entry.group_id).words;
+        const existIdx = grpWords.findIndex((x) => x.word_id === wid);
+        if (existIdx >= 0) grpWords[existIdx] = entry;
+        else grpWords.push(entry);
       }
     };
 

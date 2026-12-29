@@ -249,7 +249,7 @@ const CURATED_ANCHORS = {
   censor: {
     hook: 'c 像一把剪刀把敏感画面剪掉',
     scene: '想象审查员拿着红笔和剪刀删改影片片段 → 「审查，删节」。',
-    cue: '首字母 c 像张开的剪刀（删改审查）',
+    cue: '首字母 c 像张开的剪刀，把不合规片段剪掉',
   },
   sensor: {
     hook: 'sens(感知) + -or(器) → 手机传感器',
@@ -284,7 +284,7 @@ const CURATED_ANCHORS = {
   status: {
     hook: '结尾 us → 社交软件上的“在线状态”',
     scene: '微信状态 / 社会地位阶梯 → 「地位，身份，状态」。',
-    cue: '锚定软件常见词 status（状态/地位）',
+    cue: '锚定社交软件的在线/离线标牌',
   },
   statute: {
     hook: '多一个 t → 像法庭法槌敲定成文法',
@@ -503,7 +503,7 @@ export class AnchorManager {
   _load() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_ANCHORS_KEY) || '{}');
-      return raw && typeof raw === 'object' ? raw : {};
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     } catch (_) {
       return {};
     }

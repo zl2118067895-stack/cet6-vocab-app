@@ -445,8 +445,14 @@ function reconcileStudyQueueAfterPull(syncRes = null) {
     return;
   }
 
-  // If user hasn't started reviewing in this tab yet, rebuild/resume cleanly from local + remote progress
-  if (studyState.history.length === 0 && !studyState.feedbackActive && (!syncRes || !syncRes.removed)) {
+  // Only do a full reload if user hasn't interacted with the current card at all (no reveal, no cue, no anchor edit)
+  const untouched =
+    studyState.history.length === 0 &&
+    !studyState.feedbackActive &&
+    !studyState.answerRevealed &&
+    !studyState.anchorCueVisible &&
+    !studyState.anchorEditorOpen;
+  if (untouched && (!syncRes || !syncRes.removed)) {
     reloadStudyQueue(false, { forceNew: false });
     if (studiedState.open) renderStudiedList();
     return;
@@ -1902,14 +1908,28 @@ function wireEvents() {
   });
   $('quiz-next-btn').addEventListener('click', nextQuizQuestion);
 
-  // Sync controls
+  // Sync controls (disable buttons while in-flight to prevent double-click races)
+  let syncBusy = false;
+  const setSyncButtonsDisabled = (flag) => {
+    $('btn-sync-bi').disabled = flag;
+    $('btn-sync-pull').disabled = flag;
+    $('btn-sync-push').disabled = flag;
+  };
   const runSync = async (fn, busyText) => {
+    if (syncBusy) return;
+    syncBusy = true;
+    setSyncButtonsDisabled(true);
     $('sync-status-msg').textContent = busyText;
-    const res = await fn();
-    $('sync-status-msg').textContent = res.message;
-    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
-    refreshSyncView();
-    if (res.ok) reconcileStudyQueueAfterPull(res);
+    try {
+      const res = await fn();
+      $('sync-status-msg').textContent = res.message;
+      $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
+      refreshSyncView();
+      if (res.ok) reconcileStudyQueueAfterPull(res);
+    } finally {
+      syncBusy = false;
+      setSyncButtonsDisabled(false);
+    }
   };
   $('btn-sync-bi').addEventListener('click', () => runSync(() => store.syncBidirectional(), '正在双向同步...'));
   $('btn-sync-pull').addEventListener('click', () => runSync(() => store.pullProgress(), '正在拉取云端进度...'));

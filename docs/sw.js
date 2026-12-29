@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet6-vocab-pwa-v15';
+const CACHE_NAME = 'cet6-vocab-pwa-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
+  './js/anchor.js',
   './js/diff.js',
   './js/grammar.js',
   './js/morphology.js',

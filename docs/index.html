@@ -97,6 +97,12 @@
               <button id="btn-toggle-compare" class="ghost-btn">展开易混词对比<span class="hide-mobile"> (C)</span></button>
             </div>
 
+            <!-- Active-recall Anchor Cue on card front (peek memory hook before revealing full answer) -->
+            <div id="study-anchor-front" class="anchor-front-wrap">
+              <button id="btn-anchor-hint" class="ghost-btn anchor-hint-btn">⚓ 锚点提示<span class="hide-mobile"> (A)</span></button>
+              <div id="study-anchor-cue" class="anchor-cue-box hidden"></div>
+            </div>
+
             <button id="btn-reveal-answer" class="ghost-btn reveal-btn"><span class="hide-mobile">按 Space 或</span>点击查看词义、例句与词根词缀</button>
 
             <div id="study-answer" class="answer-section hidden">
@@ -109,11 +115,33 @@
             <!-- Collapsible side-by-side confusable cards (collapsed by default!) -->
             <div id="study-compare-panel" class="compare-panel hidden"></div>
 
-            <!-- Deep analysis: highlighted confusable points + morphology breakdown -->
+            <!-- Deep analysis: highlighted confusable points + anchor memory + morphology breakdown -->
             <div id="study-analysis" class="analysis-section hidden">
               <div id="study-cp-box" class="sub-card hidden">
                 <div class="sub-card-title">易混淆点辨析</div>
                 <div id="study-cp-body" class="rich-body"></div>
+              </div>
+              <div id="study-anchor-box" class="sub-card">
+                <div class="anchor-card-head">
+                  <span class="sub-card-title">⚓ 锚点记忆（画面 / 熟词 / 个人联想）</span>
+                  <button id="btn-study-anchor-edit" class="ghost-btn anchor-edit-toggle">+ 记我的锚点</button>
+                </div>
+                <div id="study-anchor-body" class="rich-body"></div>
+                <div id="study-anchor-editor" class="anchor-editor hidden">
+                  <div id="study-anchor-tags" class="filter-pills">
+                    <button type="button" class="filter-pill selected" data-atag="scene">画面场景</button>
+                    <button type="button" class="filter-pill" data-atag="letter">熟词字母</button>
+                    <button type="button" class="filter-pill" data-atag="sound">谐音梗</button>
+                    <button type="button" class="filter-pill" data-atag="story">个人经历</button>
+                  </div>
+                  <input id="study-anchor-input" class="search-input anchor-input" type="text" maxlength="200" placeholder="写下最戳你的画面、熟词或谐音，按回车保存..." autocomplete="off" />
+                  <div class="anchor-editor-actions">
+                    <button type="button" id="btn-study-anchor-save" class="primary-btn anchor-sm-btn">保存锚点</button>
+                    <button type="button" id="btn-study-anchor-apply" class="flat-btn anchor-sm-btn">套用推荐</button>
+                    <button type="button" id="btn-study-anchor-clear" class="ghost-btn anchor-sm-btn">清除</button>
+                    <span id="study-anchor-status" class="subtle-text"></span>
+                  </div>
+                </div>
               </div>
               <div id="study-morph-box" class="sub-card">
                 <div class="sub-card-title">词根词缀拆解（标注前缀 / 后缀通常含义与本词含义）</div>
@@ -186,6 +214,11 @@
               <div id="lookup-mnemonic" class="muted-text"></div>
               <div id="lookup-example" class="example-text left-align"></div>
               <div id="lookup-example-cn" class="example-cn-text left-align"></div>
+
+              <div class="sub-card">
+                <div class="sub-card-title">⚓ 锚点记忆</div>
+                <div id="lookup-anchor-body" class="rich-body"></div>
+              </div>
 
               <div class="sub-card">
                 <div class="sub-card-title">词根词缀拆解</div>

@@ -445,6 +445,113 @@ html, body {
 .morph-tag-suffix { color: var(--phonetic-fg); }
 .morph-plus { color: var(--text-muted); margin: 0 2px; }
 
+/* Anchor Memory (锚点记忆) */
+.anchor-front-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.anchor-hint-btn {
+  font-size: 12px;
+  padding: 4px 11px;
+  border-radius: 14px;
+  border: 1px dashed var(--border);
+  color: var(--text-secondary);
+}
+.anchor-hint-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.anchor-hint-btn.has-custom {
+  border-style: solid;
+  border-color: var(--spell-fg);
+  background: var(--spell-bg);
+  color: var(--spell-fg);
+  font-weight: 600;
+}
+.anchor-cue-box {
+  width: 100%;
+  max-width: 560px;
+  background: var(--accent-soft);
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  text-align: center;
+  word-break: break-word;
+}
+.anchor-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anchor-edit-toggle {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  color: var(--accent);
+}
+.anchor-custom-view {
+  background: var(--spell-bg);
+  color: var(--spell-fg);
+  border-radius: 8px;
+  padding: 6px 9px;
+  margin-bottom: 5px;
+  font-size: 12.2px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.anchor-tag-pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--card-bg);
+  color: var(--spell-fg);
+  border: 1px solid var(--spell-fg);
+  margin-right: 2px;
+}
+.anchor-auto-hook {
+  font-size: 12px;
+  color: var(--text-primary);
+  line-height: 1.48;
+}
+.anchor-auto-scene {
+  font-size: 11.8px;
+  color: var(--text-secondary);
+  line-height: 1.48;
+  margin-top: 2px;
+}
+.anchor-editor {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--divider);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.anchor-input {
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.anchor-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.anchor-sm-btn {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
 /* Side-by-side Confusable Comparison Panel */
 .compare-panel {
   width: 100%;
@@ -1417,6 +1524,7 @@ button {
   }
   /* Prevent iOS Safari input auto-zoom (must be >= 16px) */
   .search-input,
+  .anchor-input,
   .form-row input[type="text"],
   .form-row input[type="url"],
   .form-row input[type="password"],

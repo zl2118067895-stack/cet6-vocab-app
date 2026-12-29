@@ -11,9 +11,11 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=20" />
+  <link rel="stylesheet" href="./styles.css?v=21" />
 </head>
 <body>
+  <div id="ios-toast" class="ios-toast hidden" role="status" aria-live="polite"></div>
+
   <div id="loading-overlay" class="loading-overlay">
     <div class="loading-box">
       <div class="spinner"></div>
@@ -153,6 +155,7 @@
 
           <!-- Completion state -->
           <div id="study-done-card" class="main-card done-card hidden">
+            <div class="done-check-badge" aria-hidden="true">✓</div>
             <h2 class="page-title">本组学习已完成</h2>
             <p class="muted-text">已完成本组全部到期复习与新词任务，可以再来一组继续巩固或进行易混词专项测验。</p>
             <div class="btn-row-center">
@@ -574,6 +577,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20"></script>
+  <script type="module" src="./js/app.js?v=21"></script>
 </body>
 </html>

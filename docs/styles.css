@@ -152,8 +152,129 @@ html, body {
 }
 
 @keyframes iosCardEnter {
-  from { opacity: 0; transform: translateY(10px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes iosCardEnterPrev {
+  from { opacity: 0; transform: translate3d(-26px, 0, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes iosCardExitRight {
+  to { opacity: 0; transform: translate3d(64px, 0, 0) rotate(1.8deg) scale(0.97); }
+}
+
+@keyframes iosCardExitLeft {
+  to { opacity: 0; transform: translate3d(-64px, 0, 0) rotate(-1.8deg) scale(0.97); }
+}
+
+@keyframes iosCardPulseForget {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.985); box-shadow: 0 0 0 3px var(--forget-bg), var(--card-shadow); }
+  100% { transform: scale(1); box-shadow: var(--card-shadow); }
+}
+
+@keyframes iosCardPulseFuzzy {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.985); box-shadow: 0 0 0 3px var(--fuzzy-bg), var(--card-shadow); }
+  100% { transform: scale(1); box-shadow: var(--card-shadow); }
+}
+
+@keyframes iosTabBounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.84); }
+  70% { transform: scale(1.13); }
+  100% { transform: scale(1.04); }
+}
+
+@keyframes iosTapSpring {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.95); }
+  78% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+@keyframes iosPopOk {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.024); }
+  100% { transform: scale(1); }
+}
+
+@keyframes iosShakeBad {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  48% { transform: translateX(5px); }
+  74% { transform: translateX(-3px); }
+}
+
+@keyframes iosAudioRipple {
+  0% { box-shadow: 0 0 0 0 var(--accent-soft); transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px rgba(10, 132, 255, 0); transform: scale(1.08); }
+  100% { box-shadow: 0 0 0 0 rgba(10, 132, 255, 0); transform: scale(1); }
+}
+
+@keyframes iosDonePop {
+  0% { opacity: 0; transform: scale(0.6); }
+  65% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Floating iOS Dynamic-Island-style HUD Toast */
+.ios-toast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: 50%;
+  z-index: 450;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--sidebar-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, -14px, 0) scale(0.92);
+  transition: opacity 0.22s var(--spring), transform 0.28s var(--spring);
+}
+.ios-toast.show {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+.ios-toast-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+}
+.ios-toast.tone-ok .ios-toast-dot { background: var(--know-fg); }
+.ios-toast.tone-warn .ios-toast-dot { background: var(--fuzzy-fg); }
+.ios-toast.tone-danger .ios-toast-dot { background: var(--forget-fg); }
+
+.done-check-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--know-bg);
+  color: var(--know-fg);
+  font-size: 26px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: iosDonePop 0.42s var(--spring);
 }
 
 @keyframes iosReveal {
@@ -235,6 +356,9 @@ html, body {
 }
 .nav-btn.active svg {
   transform: scale(1.04);
+}
+.nav-btn.ios-tab-bounce svg {
+  animation: iosTabBounce 0.34s var(--spring);
 }
 
 .main-stage {
@@ -336,7 +460,22 @@ html, body {
   will-change: transform, opacity;
 }
 #study-card.ios-card-enter {
-  animation: iosCardEnter 0.28s var(--spring);
+  animation: iosCardEnter 0.26s var(--spring);
+}
+#study-card.ios-card-enter-prev {
+  animation: iosCardEnterPrev 0.26s var(--spring);
+}
+#study-card.ios-card-exit-right {
+  animation: iosCardExitRight 0.16s var(--spring) forwards;
+}
+#study-card.ios-card-exit-left {
+  animation: iosCardExitLeft 0.16s var(--spring) forwards;
+}
+#study-card.ios-pulse-forget {
+  animation: iosCardPulseForget 0.34s var(--spring);
+}
+#study-card.ios-pulse-fuzzy {
+  animation: iosCardPulseFuzzy 0.34s var(--spring);
 }
 #study-card.is-dragging {
   transition: none !important;
@@ -514,7 +653,15 @@ html, body {
   flex-direction: column;
   gap: 8px;
   margin-top: 4px;
-  animation: iosReveal 0.24s var(--spring);
+}
+.analysis-section:not(.hidden) > .sub-card {
+  animation: iosReveal 0.26s var(--spring) both;
+}
+.analysis-section:not(.hidden) > .sub-card:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.analysis-section:not(.hidden) > .sub-card:nth-child(3) {
+  animation-delay: 0.08s;
 }
 .rich-body {
   font-size: 12.5px;
@@ -757,11 +904,27 @@ button {
   font-family: inherit;
 }
 .flat-btn, .primary-btn, .ghost-btn, .rate-btn, .filter-pill {
+  position: relative;
+  overflow: hidden;
   border-radius: 12px;
   cursor: pointer;
   font-size: 13px;
   font-weight: 500;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s var(--spring), opacity 0.16s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s var(--spring), opacity 0.16s ease, box-shadow 0.18s ease;
+}
+.ios-tap-spring {
+  animation: iosTapSpring 0.24s var(--spring);
+}
+.ios-pop-ok {
+  animation: iosPopOk 0.28s var(--spring);
+}
+.ios-shake-bad {
+  animation: iosShakeBad 0.3s ease;
+}
+.icon-ghost-btn.is-speaking {
+  background: var(--accent-soft);
+  color: var(--accent);
+  animation: iosAudioRipple 0.72s ease-out infinite;
 }
 .flat-btn:active:not(:disabled),
 .primary-btn:active:not(:disabled),

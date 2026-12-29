@@ -111,12 +111,105 @@ function triggerHaptic(ms = 10) {
 }
 
 let suppressCardTapUntil = 0;
+let iosToastTimer = null;
+let iosToastHideTimer = null;
+let pendingCardTransition = null;
+let activeSpeakBtn = null;
+let activeSpeakBtnTimer = null;
+
+function showToast(message, tone = 'info', duration = 1700) {
+  const el = $('ios-toast');
+  if (!el || !message) return;
+  if (iosToastTimer) clearTimeout(iosToastTimer);
+  if (iosToastHideTimer) clearTimeout(iosToastHideTimer);
+  el.classList.remove('hidden', 'show', 'tone-ok', 'tone-warn', 'tone-danger', 'tone-info');
+  el.classList.add(`tone-${tone}`);
+  el.innerHTML = `<span class="ios-toast-dot"></span><span>${escapeHtml(message)}</span>`;
+  void el.offsetWidth;
+  el.classList.add('show');
+  iosToastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    iosToastHideTimer = setTimeout(() => {
+      el.classList.add('hidden');
+    }, 240);
+  }, duration);
+}
+
+function pulseSpeakButton(btn) {
+  if (activeSpeakBtn && activeSpeakBtn !== btn) {
+    activeSpeakBtn.classList.remove('is-speaking');
+  }
+  if (activeSpeakBtnTimer) {
+    clearTimeout(activeSpeakBtnTimer);
+    activeSpeakBtnTimer = null;
+  }
+  activeSpeakBtn = btn || null;
+  if (!activeSpeakBtn) return;
+  activeSpeakBtn.classList.remove('is-speaking');
+  void activeSpeakBtn.offsetWidth;
+  activeSpeakBtn.classList.add('is-speaking');
+  activeSpeakBtnTimer = setTimeout(() => {
+    if (activeSpeakBtn) activeSpeakBtn.classList.remove('is-speaking');
+    activeSpeakBtn = null;
+    activeSpeakBtnTimer = null;
+  }, 1150);
+}
+
+function flushPendingCardTransition() {
+  if (!pendingCardTransition) return;
+  const runNow = pendingCardTransition.commit;
+  clearTimeout(pendingCardTransition.timer);
+  pendingCardTransition = null;
+  resetStudyCardTransform();
+  runNow();
+}
+
+function runCardExitTransition(direction, badgeKind, badgeText, commitFn) {
+  flushPendingCardTransition();
+  const card = $('study-card');
+  const badge = $('study-swipe-badge');
+  if (!card) {
+    commitFn();
+    return;
+  }
+  card.classList.remove(
+    'ios-card-enter',
+    'ios-card-enter-prev',
+    'ios-card-exit-right',
+    'ios-card-exit-left',
+    'ios-pulse-forget',
+    'ios-pulse-fuzzy'
+  );
+  if (badge && badgeText) {
+    badge.classList.remove('hidden', 'know', 'forget', 'next');
+    badge.classList.add(badgeKind);
+    badge.textContent = badgeText;
+  }
+  void card.offsetWidth;
+  card.classList.add(direction === 'right' ? 'ios-card-exit-right' : 'ios-card-exit-left');
+  const timer = setTimeout(() => {
+    pendingCardTransition = null;
+    resetStudyCardTransform();
+    commitFn();
+  }, 145);
+  pendingCardTransition = { timer, commit: commitFn };
+}
 
 function resetStudyCardTransform() {
   const card = $('study-card');
   const badge = $('study-swipe-badge');
   if (card) {
-    card.classList.remove('is-dragging', 'swipe-snap', 'swipe-know', 'swipe-forget', 'swipe-next');
+    card.classList.remove(
+      'is-dragging',
+      'swipe-snap',
+      'swipe-know',
+      'swipe-forget',
+      'swipe-next',
+      'ios-card-exit-right',
+      'ios-card-exit-left',
+      'ios-pulse-forget',
+      'ios-pulse-fuzzy'
+    );
     card.style.transform = '';
     card.style.opacity = '';
   }
@@ -127,12 +220,12 @@ function resetStudyCardTransform() {
   }
 }
 
-function playCardEnterMotion() {
+function playCardEnterMotion(direction = 'next') {
   const card = $('study-card');
   if (!card) return;
-  card.classList.remove('ios-card-enter');
+  card.classList.remove('ios-card-enter', 'ios-card-enter-prev');
   void card.offsetWidth;
-  card.classList.add('ios-card-enter');
+  card.classList.add(direction === 'prev' ? 'ios-card-enter-prev' : 'ios-card-enter');
 }
 
 function attachStudyCardSwipe() {
@@ -239,7 +332,7 @@ function attachStudyCardSwipe() {
       setTimeout(() => {
         swipeAnimating = false;
         resetStudyCardTransform();
-        advanceFromFeedback();
+        advanceFromFeedback({ fromSwipe: true });
       }, 170);
       return;
     }
@@ -250,13 +343,13 @@ function attachStudyCardSwipe() {
       setTimeout(() => {
         swipeAnimating = false;
         resetStudyCardTransform();
-        rateCurrentStudyWord(Rating.KNOW);
+        rateCurrentStudyWord(Rating.KNOW, { fromSwipe: true });
       }, 170);
       return;
     }
     if (!studyState.feedbackActive && dx <= -THRESHOLD) {
       resetStudyCardTransform();
-      rateCurrentStudyWord(Rating.FORGET);
+      rateCurrentStudyWord(Rating.FORGET, { fromSwipe: true });
       return;
     }
 
@@ -397,6 +490,7 @@ function renderComparePanel(containerEl, group, anchorWordId, { showQuizBtn = tr
   containerEl.querySelectorAll('[data-speak-word]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      pulseSpeakButton(btn);
       tts.speakWord(btn.dataset.speakWord, btn.dataset.speakWid, false);
     });
   });
@@ -514,6 +608,7 @@ function persistStudySession() {
 }
 
 function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
+  flushPendingCardTransition();
   const batchSize = store.settings.daily_new_limit;
   const today = localDateKey();
 
@@ -676,6 +771,7 @@ function reloadStudyQueue(autoSpeak = false, { forceNew = false } = {}) {
 }
 
 function reconcileStudyQueueAfterPull(syncRes = null) {
+  flushPendingCardTransition();
   const batchSize = store.settings.daily_new_limit;
 
   // Case 0: Cloud wipe ("清空全部进度") removed all previously synced records -> reset cleanly from word #1
@@ -828,7 +924,7 @@ function updateStudyProgressBar() {
   $('btn-fb-prev').disabled = studyState.history.length === 0;
 }
 
-function showCurrentStudyWord(autoSpeak = true) {
+function showCurrentStudyWord(autoSpeak = true, enterDirection = 'next') {
   tts.stop();
   studyState.answerRevealed = false;
   studyState.compareExpanded = false;
@@ -906,7 +1002,7 @@ function showCurrentStudyWord(autoSpeak = true) {
   $('btn-rate-know').innerHTML = `<span class="rate-main">认识<span class="hide-mobile"> 3</span></span><span class="rate-sub">${escapeHtml(hints[Rating.KNOW])}</span>`;
 
   updateStudyProgressBar();
-  playCardEnterMotion();
+  playCardEnterMotion(enterDirection);
   if (autoSpeak && store.settings.auto_speak && currentPage === 'study') {
     tts.speakWord(word.word, word.word_id, false);
   }
@@ -989,8 +1085,11 @@ function saveCurrentStudyAnchor() {
   input.blur();
   if (!raw) {
     anchorMgr.removeCustom(studyState.currentWord.word_id);
+    showToast('已清除个人锚点', 'info');
   } else {
     anchorMgr.setCustom(studyState.currentWord.word_id, raw, studyState.selectedAnchorTag);
+    triggerHaptic(10);
+    showToast('个人锚点已保存', 'ok');
   }
   studyState.anchorEditorOpen = false;
   renderStudyAnchorUI(studyState.currentWord);
@@ -1032,7 +1131,8 @@ function playStudyGroupContrast() {
   playConfusableGroup(studyState.currentGroup);
 }
 
-function rateCurrentStudyWord(rating) {
+function rateCurrentStudyWord(rating, { fromSwipe = false } = {}) {
+  flushPendingCardTransition();
   if (!studyState.currentWord || !studyState.queue.length || studyState.feedbackActive) return;
   triggerHaptic(10);
 
@@ -1063,6 +1163,14 @@ function rateCurrentStudyWord(rating) {
     $('study-compare-panel').classList.add('hidden');
     $('btn-toggle-compare').innerHTML = '展开易混词对比<span class="hide-mobile"> (C)</span>';
 
+    const card = $('study-card');
+    if (card) {
+      const pulseCls = rating === Rating.FORGET ? 'ios-pulse-forget' : 'ios-pulse-fuzzy';
+      card.classList.remove('ios-pulse-forget', 'ios-pulse-fuzzy');
+      void card.offsetWidth;
+      card.classList.add(pulseCls);
+    }
+
     const hasGroup = Boolean(studyState.currentGroup && studyState.currentGroup.words.length >= 2);
     $('btn-fb-contrast').classList.toggle('hidden', !hasGroup);
     $('study-rate-bar').classList.add('hidden');
@@ -1072,43 +1180,63 @@ function rateCurrentStudyWord(rating) {
     return;
   }
 
-  // KNOW -> immediate advance
-  const finished = studyState.queue.shift();
-  studyState.history.push({ word: finished, prevProgress: prevSnapshot, rating: Rating.KNOW });
-  studyState.completedIds.add(finished.word_id);
-  persistStudySession();
-  showCurrentStudyWord(true);
+  // KNOW -> crisp right-glide card exit (or instant when already swiped off-screen)
+  const commitKnow = () => {
+    const finished = studyState.queue.shift();
+    if (!finished) return;
+    studyState.history.push({ word: finished, prevProgress: prevSnapshot, rating: Rating.KNOW });
+    studyState.completedIds.add(finished.word_id);
+    persistStudySession();
+    showCurrentStudyWord(true, 'next');
+  };
+  if (fromSwipe) {
+    commitKnow();
+  } else {
+    runCardExitTransition('right', 'know', '认识 ✓', commitKnow);
+  }
 }
 
-function advanceFromFeedback() {
+function advanceFromFeedback({ fromSwipe = false } = {}) {
+  flushPendingCardTransition();
   if (!studyState.feedbackActive || !studyState.queue.length) return;
-  const finished = studyState.queue.shift();
-  const entry = studyState.pendingFeedbackEntry || {
-    word: finished,
-    prevProgress: null,
-    rating: studyState.pendingRequeueWord ? Rating.FORGET : Rating.FUZZY,
-  };
-  studyState.history.push(entry);
+  triggerHaptic(8);
+  const commitNext = () => {
+    if (!studyState.feedbackActive || !studyState.queue.length) return;
+    const finished = studyState.queue.shift();
+    const entry = studyState.pendingFeedbackEntry || {
+      word: finished,
+      prevProgress: null,
+      rating: studyState.pendingRequeueWord ? Rating.FORGET : Rating.FUZZY,
+    };
+    studyState.history.push(entry);
 
-  if (studyState.pendingRequeueWord) {
-    studyState.completedIds.delete(finished.word_id);
-    if (!studyState.queue.some((w) => w.word_id === finished.word_id)) {
-      const pos = Math.min(3, studyState.queue.length);
-      studyState.queue.splice(pos, 0, studyState.pendingRequeueWord);
+    if (studyState.pendingRequeueWord) {
+      studyState.completedIds.delete(finished.word_id);
+      if (!studyState.queue.some((w) => w.word_id === finished.word_id)) {
+        const pos = Math.min(3, studyState.queue.length);
+        studyState.queue.splice(pos, 0, studyState.pendingRequeueWord);
+      }
+    } else {
+      studyState.completedIds.add(finished.word_id);
     }
-  } else {
-    studyState.completedIds.add(finished.word_id);
-  }
 
-  studyState.feedbackActive = false;
-  studyState.pendingFeedbackEntry = null;
-  studyState.pendingRequeueWord = null;
-  persistStudySession();
-  showCurrentStudyWord(true);
+    studyState.feedbackActive = false;
+    studyState.pendingFeedbackEntry = null;
+    studyState.pendingRequeueWord = null;
+    persistStudySession();
+    showCurrentStudyWord(true, 'next');
+  };
+  if (fromSwipe) {
+    commitNext();
+  } else {
+    runCardExitTransition('left', 'next', '下一个 →', commitNext);
+  }
 }
 
 function goPreviousWord() {
+  flushPendingCardTransition();
   if (!studyState.history.length) return;
+  triggerHaptic(8);
 
   // Roll back current unsaved-advance Forget/Fuzzy feedback rating if active
   let hadCurPrev = false;
@@ -1134,7 +1262,7 @@ function goPreviousWord() {
   studyState.queue = studyState.queue.filter((w) => w.word_id !== prev.word.word_id);
   studyState.queue.unshift(prev.word);
   persistStudySession();
-  showCurrentStudyWord(true);
+  showCurrentStudyWord(true, 'prev');
 }
 
 // --- 2. DICTIONARY LOOKUP VIEW ---
@@ -1426,9 +1554,14 @@ function submitQuizChoice(idx) {
   }
 
   $('quiz-options').querySelectorAll('.quiz-opt-btn').forEach((btn, i) => {
-    if (q.options[i].word_id === q.target.word_id) btn.classList.add('correct');
-    else if (i === idx && !isRight) btn.classList.add('wrong');
+    if (q.options[i].word_id === q.target.word_id) {
+      btn.classList.add('correct');
+      if (isRight) btn.classList.add('ios-pop-ok');
+    } else if (i === idx && !isRight) {
+      btn.classList.add('wrong', 'ios-shake-bad');
+    }
   });
+  triggerHaptic(isRight ? 8 : 16);
 
   if (q.target.example) {
     $('quiz-prompt').textContent = q.target.example;
@@ -1552,7 +1685,10 @@ function renderStudiedList() {
   listEl.querySelectorAll('[data-sspeak]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const w = store.wordsById.get(btn.dataset.sspeak);
-      if (w) tts.speakWord(w.word, w.word_id, false);
+      if (w) {
+        pulseSpeakButton(btn);
+        tts.speakWord(w.word, w.word_id, false);
+      }
     });
   });
 
@@ -1590,6 +1726,7 @@ function renderStudiedList() {
       } else {
         $('studied-feedback').textContent = `已将「${w.word}」设为重学并放到今日学习队首。`;
       }
+      showToast(`「${w.word}」已插队到今日队首`, 'ok');
     });
   });
 }
@@ -1640,6 +1777,7 @@ function saveSettingsFromForm(showHint = true) {
   }
   if (showHint) {
     $('settings-hint').textContent = `设置已保存（当前同步模式：${store.effectiveSyncMode()}）`;
+    showToast('设置已保存', 'ok');
   }
 }
 
@@ -1657,9 +1795,19 @@ function triggerBackgroundSync(force = false) {
 }
 
 function switchPage(page) {
+  flushPendingCardTransition();
   tts.stop();
   currentPage = page;
-  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
+  triggerHaptic(6);
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    const isActive = b.dataset.page === page;
+    b.classList.toggle('active', isActive);
+    b.classList.remove('ios-tab-bounce');
+    if (isActive) {
+      void b.offsetWidth;
+      b.classList.add('ios-tab-bounce');
+    }
+  });
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${page}`));
 
   if (page === 'study') triggerBackgroundSync(false);
@@ -1777,7 +1925,10 @@ function renderGrammarDetail(scrollTop = false) {
   exEl.querySelectorAll('[data-gex-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const ex = topic.examples[Number(btn.dataset.gexIdx)];
-      if (ex) tts.speakWord(stripGrammarMarkers(ex.en), `gex_${topic.id}`, false);
+      if (ex) {
+        pulseSpeakButton(btn);
+        tts.speakWord(stripGrammarMarkers(ex.en), `gex_${topic.id}`, false);
+      }
     });
   });
 
@@ -1882,7 +2033,9 @@ function renderGrammarInlineQuiz(topic) {
       const q = quizzes[qIdx];
       if (!q) return;
       const key = `${topic.id}_${qIdx}`;
-      grammarState.inlineAnswered[key] = { chosen: oIdx, ok: oIdx === q.answer };
+      const ok = oIdx === q.answer;
+      grammarState.inlineAnswered[key] = { chosen: oIdx, ok };
+      triggerHaptic(ok ? 8 : 16);
 
       // Auto-mark topic mastered in place (without jumping away when on "未掌握" filter so user can read explanation)
       const nowAllRight = quizzes.every((_, i) => {
@@ -1892,8 +2045,13 @@ function renderGrammarInlineQuiz(topic) {
       if (nowAllRight && !grammar.isMastered(topic.id)) {
         grammar.setMastered(topic.id, true);
         updateGrammarMasteryBadgesInPlace(topic.id);
+        showToast('本节全对，已标记为「已掌握 ✓」', 'ok');
       }
       renderGrammarInlineQuiz(topic);
+      const targetBtn = container.querySelector(`[data-gq="${qIdx}"][data-go="${oIdx}"]`);
+      if (targetBtn) {
+        targetBtn.classList.add(ok ? 'ios-pop-ok' : 'ios-shake-bad');
+      }
     });
   });
 
@@ -1974,9 +2132,14 @@ function submitGrammarDrillChoice(idx) {
   if (ok) gDrillState.correct += 1;
 
   $('gdrill-options').querySelectorAll('.quiz-opt-btn').forEach((btn, i) => {
-    if (i === q.answer) btn.classList.add('correct');
-    else if (i === idx && !ok) btn.classList.add('wrong');
+    if (i === q.answer) {
+      btn.classList.add('correct');
+      if (ok) btn.classList.add('ios-pop-ok');
+    } else if (i === idx && !ok) {
+      btn.classList.add('wrong', 'ios-shake-bad');
+    }
   });
+  triggerHaptic(ok ? 8 : 16);
 
   const fb = $('gdrill-feedback');
   fb.classList.remove('hidden', 'ok', 'bad');
@@ -2004,6 +2167,17 @@ function nextGrammarDrillQuestion() {
 function wireEvents() {
   tts.onActiveWord = updateActiveSpeakingCard;
 
+  // Universal iOS tactile spring bounce on button clicks/taps (even fast desktop clicks)
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest
+      ? e.target.closest('.rate-btn, .primary-btn, .flat-btn, .filter-pill, .anchor-hint-btn')
+      : null;
+    if (!btn || btn.disabled) return;
+    btn.classList.remove('ios-tap-spring');
+    void btn.offsetWidth;
+    btn.classList.add('ios-tap-spring');
+  }, true);
+
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchPage(btn.dataset.page));
   });
@@ -2012,7 +2186,10 @@ function wireEvents() {
   $('btn-prev-top').addEventListener('click', goPreviousWord);
   $('btn-fb-prev').addEventListener('click', goPreviousWord);
   $('btn-speak-word').addEventListener('click', () => {
-    if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
+    if (studyState.currentWord) {
+      pulseSpeakButton($('btn-speak-word'));
+      tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
+    }
   });
   $('btn-reveal-answer').addEventListener('click', toggleStudyAnswer);
   $('btn-anchor-hint').addEventListener('click', toggleStudyAnchorCue);
@@ -2025,6 +2202,7 @@ function wireEvents() {
     if (studyState.currentAutoAnchor) {
       $('study-anchor-input').value = studyState.currentAutoAnchor.suggestionText.slice(0, 200);
       $('study-anchor-input').focus();
+      showToast('已填入推荐锚点', 'info');
     }
   });
   $('btn-study-anchor-clear').addEventListener('click', () => {
@@ -2035,6 +2213,7 @@ function wireEvents() {
     input.blur();
     studyState.anchorEditorOpen = false;
     renderStudyAnchorUI(studyState.currentWord);
+    showToast('已清除个人锚点', 'info');
   });
   $('study-anchor-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -2073,7 +2252,10 @@ function wireEvents() {
     }
   });
   $('lookup-speak-btn').addEventListener('click', () => {
-    if (lookupState.selectedWord) tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
+    if (lookupState.selectedWord) {
+      pulseSpeakButton($('lookup-speak-btn'));
+      tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
+    }
   });
   $('lookup-toggle-compare').addEventListener('click', () => {
     if (!lookupState.selectedGroup) return;
@@ -2098,6 +2280,7 @@ function wireEvents() {
     }
     store.scheduleForToday(w.word_id);
     $('lookup-feedback').textContent = `已将「${w.word}」加入今日复习队列。`;
+    showToast(`「${w.word}」已加入今日复习`, 'ok');
     studyState.completedIds.delete(w.word_id);
     studyState.history = studyState.history.filter((h) => h.word.word_id !== w.word_id);
     studyState.queue = studyState.queue.filter((item) => item.word_id !== w.word_id);
@@ -2149,10 +2332,12 @@ function wireEvents() {
   $('grammar-search').addEventListener('input', () => refreshGrammarView(false));
   $('btn-grammar-master').addEventListener('click', () => {
     if (!grammar.selectedId) return;
-    grammar.toggleMastered(grammar.selectedId);
+    const nowMastered = grammar.toggleMastered(grammar.selectedId);
     updateGrammarMasteryBadgesInPlace(grammar.selectedId);
     const t = grammar.topicsById.get(grammar.selectedId);
     if (t) renderGrammarInlineQuiz(t);
+    triggerHaptic(8);
+    showToast(nowMastered ? '已标记为「已掌握 ✓」' : '已移回「未掌握」', nowMastered ? 'ok' : 'info');
   });
   $('btn-grammar-prev').addEventListener('click', () => {
     const idx = grammarState.filtered.findIndex((t) => t.id === grammar.selectedId);
@@ -2218,6 +2403,7 @@ function wireEvents() {
       const res = await fn();
       $('sync-status-msg').textContent = res.message;
       $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
+      showToast(res.ok ? '同步已完成' : '同步失败，已保存在本地', res.ok ? 'ok' : 'warn');
       refreshSyncView();
       if (res.ok) reconcileStudyQueueAfterPull(res);
     } finally {
@@ -2265,11 +2451,13 @@ function wireEvents() {
     } else {
       $('studied-feedback').textContent = `已将全部 ${count} 个已学词条加入今日重学队列（错词优先）。`;
     }
+    showToast(`已将 ${count} 词加入今日重学`, 'ok');
   });
   $('btn-reset-all').addEventListener('click', async () => {
     if (!studiedState.resetArmed) {
       studiedState.resetArmed = true;
       $('btn-reset-all').textContent = '再次点击确认清空全部进度';
+      showToast('再次点击确认清空进度', 'warn');
       studiedState.resetTimer = setTimeout(disarmResetButton, 5000);
       return;
     }
@@ -2277,6 +2465,7 @@ function wireEvents() {
     $('studied-feedback').textContent = '正在清空学习进度...';
     const res = await store.resetAllProgress();
     $('studied-feedback').textContent = res.message;
+    showToast(res.ok ? '已清空学习进度' : '清空云端失败', res.ok ? 'info' : 'danger');
     if (res.ok) {
       reloadStudyQueue(false, { forceNew: true });
       refreshSyncView();
@@ -2301,6 +2490,7 @@ function wireEvents() {
     a.click();
     URL.revokeObjectURL(url);
     $('sync-status-msg').textContent = '已导出本地单词、锚点与语法进度 JSON 文件。';
+    showToast('已导出进度备份 JSON', 'ok');
   });
   $('input-import-backup').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -2324,6 +2514,7 @@ function wireEvents() {
       if (gMerged > 0) extraParts.push(`语法已掌握 +${gMerged} 项`);
       const extraStr = extraParts.length ? `，${extraParts.join('，')}` : '';
       $('sync-status-msg').textContent = `已导入并合并 ${merged} 条较新单词进度${extraStr}。`;
+      showToast(`导入成功：单词 +${merged}${extraStr}`, 'ok', 2200);
       refreshSyncView();
       reconcileStudyQueueAfterPull();
       if (studyState.currentWord) renderStudyAnchorUI(studyState.currentWord);
@@ -2335,6 +2526,11 @@ function wireEvents() {
 
   // Settings controls
   $('set-theme').addEventListener('change', () => saveSettingsFromForm(true));
+  $('set-autospeak').addEventListener('change', () => {
+    saveSettingsFromForm(false);
+    triggerHaptic(8);
+    showToast($('set-autospeak').checked ? '已开启翻卡自动发音' : '已关闭翻卡自动发音', 'info');
+  });
   $('btn-save-settings').addEventListener('click', () => saveSettingsFromForm(true));
   $('btn-force-reload').addEventListener('click', async () => {
     $('settings-hint').textContent = '正在检查并更新到最新版本...';
@@ -2348,13 +2544,14 @@ function wireEvents() {
         await Promise.all(regs.map((r) => r.unregister()));
       }
       // Force browser HTTP disk cache to revalidate shell assets past GitHub Pages 10-min max-age
-      const bustUrls = ['./', './index.html', './styles.css?v=20', './js/app.js?v=20', './sw.js'];
+      const bustUrls = ['./', './index.html', './styles.css?v=21', './js/app.js?v=21', './sw.js'];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
     } catch (_) {}
     window.location.reload();
   });
   $('btn-test-tts').addEventListener('click', () => {
     tts.configure({ ttsRate: Number($('set-rate').value), ttsPauseSec: Number($('set-pause').value) });
+    showToast('正在试听美式加重对比连读...', 'info', 2200);
     tts.speakSequence(
       [{ word_id: 'adapt', word: 'adapt' }, { word_id: 'adopt', word: 'adopt' }, { word_id: 'adept', word: 'adept' }],
       { emphasized: true }
@@ -2454,6 +2651,7 @@ function wireEvents() {
 
   // Flush on background/close AND auto-pull when returning to foreground/focus so Phone <-> PC stay in sync
   const flushOnLeave = () => {
+    flushPendingCardTransition();
     persistStudySession();
     if (store.effectiveSyncMode() === 'supabase') {
       store.pushDirtyProgress({ keepalive: true });

@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v24';
+const APP_VERSION = 'v25';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -351,7 +351,7 @@ function attachBottomNavScrub() {
     const pillH = targetBtn.offsetHeight;
     const minX = btns[0].offsetLeft;
     const maxX = btns[btns.length - 1].offsetLeft;
-    const rawX = cx - navRect.left - pillW / 2;
+    const rawX = cx - navRect.left - (nav.clientLeft || 0) - pillW / 2;
     const clampedX = Math.max(minX, Math.min(maxX, rawX));
 
     ind.style.width = `${pillW}px`;
@@ -1683,7 +1683,7 @@ function selectConfusableGroup(group) {
   panel.classList.remove('hidden');
   $('btn-conf-collapse').classList.remove('hidden');
   $('btn-conf-single-audio').classList.remove('hidden');
-  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function collapseConfusablePanel() {
@@ -2015,6 +2015,15 @@ function renderStudiedList() {
   });
 }
 
+function updateRangeVisual(el) {
+  if (!el) return;
+  const min = Number(el.min) || 0;
+  const max = Number(el.max) || 100;
+  const val = Number(el.value);
+  const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+  el.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--switch-off) ${pct}%)`;
+}
+
 function populateSettingsForm() {
   const s = store.settings;
   $('set-theme').value = s.theme;
@@ -2023,8 +2032,10 @@ function populateSettingsForm() {
   $('set-autospeak').checked = Boolean(s.auto_speak);
   $('set-rate').value = s.tts_rate;
   $('set-rate-val').textContent = `${s.tts_rate} WPM`;
+  updateRangeVisual($('set-rate'));
   $('set-pause').value = s.tts_pause_sec;
   $('set-pause-val').textContent = `${Number(s.tts_pause_sec).toFixed(1)} 秒`;
+  updateRangeVisual($('set-pause'));
   $('app-version-tag').textContent = APP_VERSION;
   $('set-sync-mode').value = s.sync_mode;
   $('set-sb-url').value = s.supabase_url;
@@ -2475,9 +2486,35 @@ function wireEvents() {
     btn.classList.add('ios-tap-spring');
   }, true);
 
+  // Clean up one-shot animation classes when finished so hidden/re-shown bars never replay ghost animations
+  const ONE_SHOT_ANIM_CLASSES = [
+    'ios-release-pop',
+    'ios-tap-spring',
+    'ios-tab-bounce',
+    'ios-bar-enter',
+    'ios-pop-ok',
+    'ios-shake-bad',
+    'ios-pulse-forget',
+    'ios-pulse-fuzzy',
+    'ios-card-enter',
+    'ios-card-enter-prev',
+  ];
+  document.addEventListener('animationend', (e) => {
+    const el = e.target;
+    if (!el || !el.classList) return;
+    for (const cls of ONE_SHOT_ANIM_CLASSES) {
+      if (el.classList.contains(cls)) el.classList.remove(cls);
+    }
+  });
+
   attachBottomNavScrub();
   attachBottomBarTactilePress();
-  window.addEventListener('resize', () => updateNavIndicator(true));
+  const resyncNav = () => {
+    updateNavIndicator(true);
+    requestAnimationFrame(() => updateNavIndicator(true));
+  };
+  window.addEventListener('resize', resyncNav);
+  window.addEventListener('orientationchange', () => setTimeout(resyncNav, 120));
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchPage(btn.dataset.page));
@@ -2897,13 +2934,17 @@ function wireEvents() {
   $('set-rate').addEventListener('input', () => {
     const v = Number($('set-rate').value) || 165;
     $('set-rate-val').textContent = `${v} WPM`;
+    updateRangeVisual($('set-rate'));
     tts.configure({ ttsRate: v });
   });
+  $('set-rate').addEventListener('change', () => saveSettingsFromForm(true));
   $('set-pause').addEventListener('input', () => {
     const v = Number($('set-pause').value) || 0.8;
     $('set-pause-val').textContent = `${v.toFixed(1)} 秒`;
+    updateRangeVisual($('set-pause'));
     tts.configure({ ttsPauseSec: v });
   });
+  $('set-pause').addEventListener('change', () => saveSettingsFromForm(true));
   $('btn-save-settings').addEventListener('click', () => saveSettingsFromForm(true));
   $('btn-force-reload').addEventListener('click', async () => {
     $('settings-hint').textContent = '正在检查并更新到最新版本...';
@@ -2918,8 +2959,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
       const bustUrls = [
-        './', './index.html', './styles.css?v=24', './sw.js',
-        './js/app.js?v=24', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=25', './sw.js',
+        './js/app.js?v=25', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
       ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));

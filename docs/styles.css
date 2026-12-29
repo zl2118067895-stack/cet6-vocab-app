@@ -745,7 +745,9 @@ html, body {
 }
 .example-row .example-text {
   width: auto;
+  min-width: 0;
   flex: 0 1 auto;
+  overflow-wrap: anywhere;
 }
 .example-row.left-align .example-text {
   flex: 1;

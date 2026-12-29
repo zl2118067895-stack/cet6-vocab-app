@@ -926,6 +926,7 @@ function updateStudyProgressBar() {
 
 function showCurrentStudyWord(autoSpeak = true, enterDirection = 'next') {
   tts.stop();
+  pulseSpeakButton(null);
   studyState.answerRevealed = false;
   studyState.compareExpanded = false;
   studyState.anchorCueVisible = false;
@@ -1042,6 +1043,7 @@ function renderStudyAnchorUI(word) {
 }
 
 function toggleStudyAnchorCue() {
+  flushPendingCardTransition();
   if (!studyState.currentWord) return;
   if (studyState.answerRevealed) {
     toggleStudyAnchorEditor();
@@ -1096,6 +1098,7 @@ function saveCurrentStudyAnchor() {
 }
 
 function toggleStudyAnswer() {
+  flushPendingCardTransition();
   if (!studyState.currentWord) return;
   studyState.answerRevealed = !studyState.answerRevealed;
   $('study-answer').classList.toggle('hidden', !studyState.answerRevealed);
@@ -1105,6 +1108,7 @@ function toggleStudyAnswer() {
 }
 
 function toggleStudyComparePanel() {
+  flushPendingCardTransition();
   if (!studyState.currentGroup || studyState.currentGroup.words.length < 2) return;
   studyState.compareExpanded = !studyState.compareExpanded;
   const panel = $('study-compare-panel');
@@ -1118,6 +1122,7 @@ function toggleStudyComparePanel() {
 }
 
 function playStudyGroupContrast() {
+  flushPendingCardTransition();
   if (!studyState.currentGroup || studyState.currentGroup.words.length < 2) {
     if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, true);
     return;
@@ -1797,6 +1802,7 @@ function triggerBackgroundSync(force = false) {
 function switchPage(page) {
   flushPendingCardTransition();
   tts.stop();
+  pulseSpeakButton(null);
   currentPage = page;
   triggerHaptic(6);
   document.querySelectorAll('.nav-btn').forEach((b) => {
@@ -2543,8 +2549,12 @@ function wireEvents() {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.unregister()));
       }
-      // Force browser HTTP disk cache to revalidate shell assets past GitHub Pages 10-min max-age
-      const bustUrls = ['./', './index.html', './styles.css?v=21', './js/app.js?v=21', './sw.js'];
+      // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
+      const bustUrls = [
+        './', './index.html', './styles.css?v=22', './sw.js',
+        './js/app.js?v=22', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
+      ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
     } catch (_) {}
     window.location.reload();

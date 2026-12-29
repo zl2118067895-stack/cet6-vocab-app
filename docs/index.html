@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=24" />
 </head>
 <body>
   <div id="ios-toast" class="ios-toast hidden" role="status" aria-live="polite"></div>
@@ -78,7 +78,7 @@
               <button id="btn-prev-top" class="ghost-btn" disabled title="返回上一词 (← / Backspace)">← 上一词</button>
               <span id="study-progress-text" class="subtle-text">已完成 0 · 剩余 0 词</span>
             </div>
-            <span id="study-sync-hint" class="subtle-text"></span>
+            <button id="study-sync-hint" type="button" class="sync-status-pill" title="点击立即同步或查看同步状态"></button>
           </div>
         </div>
 
@@ -107,12 +107,19 @@
               <div id="study-anchor-cue" class="anchor-cue-box hidden"></div>
             </div>
 
-            <button id="btn-reveal-answer" class="ghost-btn reveal-btn">轻触查看释义<span class="hide-mobile"> · Space</span></button>
+            <button id="btn-reveal-answer" class="ghost-btn reveal-btn"><span class="hide-mobile">Space 翻面 · 1 忘记 · 2 模糊 · 3 认识</span><span class="show-mobile">轻触翻面 · 右滑认识 · 左滑忘记</span></button>
 
             <div id="study-answer" class="answer-section hidden">
               <div class="divider"></div>
               <div id="study-meaning" class="meaning-text"></div>
-              <div id="study-example" class="example-text"></div>
+              <div id="study-example-row" class="example-row hidden">
+                <div id="study-example" class="example-text"></div>
+                <button id="btn-speak-example" type="button" class="icon-ghost-btn ex-speak-btn" title="美式朗读例句" aria-label="朗读例句">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  </svg>
+                </button>
+              </div>
               <div id="study-example-cn" class="example-cn-text"></div>
             </div>
 
@@ -188,7 +195,7 @@
             <h1 class="page-title">六级查词</h1>
             <span id="lookup-total" class="muted-text"></span>
           </div>
-          <span class="subtle-text hide-mobile">Ctrl+F 快速查词 · Enter 发音</span>
+          <span class="subtle-text hide-mobile">Ctrl+F 查词 · ↑↓ 切换 · Enter 发音</span>
         </div>
 
         <input id="lookup-input" class="search-input" type="search" placeholder="输入英文单词或中文释义，实时检索全部 6,703 个六级词汇（如 adapt、原则、stationary）..." autocomplete="off" />
@@ -217,16 +224,40 @@
               </div>
               <div id="lookup-meaning" class="meaning-text left-align"></div>
               <div id="lookup-mnemonic" class="muted-text"></div>
-              <div id="lookup-example" class="example-text left-align"></div>
+              <div id="lookup-example-row" class="example-row left-align hidden">
+                <div id="lookup-example" class="example-text left-align"></div>
+                <button id="lookup-speak-ex-btn" type="button" class="icon-ghost-btn ex-speak-btn" title="美式朗读例句" aria-label="朗读例句">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  </svg>
+                </button>
+              </div>
               <div id="lookup-example-cn" class="example-cn-text left-align"></div>
 
               <div class="sub-card">
-                <div class="sub-card-title">⚓ 锚点记忆</div>
+                <div class="anchor-card-head">
+                  <span class="sub-card-title">⚓ 锚点记忆</span>
+                  <button id="btn-lookup-anchor-edit" type="button" class="ghost-btn anchor-edit-toggle">+ 记我的锚点</button>
+                </div>
                 <div id="lookup-anchor-body" class="rich-body"></div>
+                <div id="lookup-anchor-editor" class="anchor-editor hidden">
+                  <div id="lookup-anchor-tags" class="filter-pills">
+                    <button type="button" class="filter-pill selected" data-latag="scene">画面场景</button>
+                    <button type="button" class="filter-pill" data-latag="letter">熟词字母</button>
+                    <button type="button" class="filter-pill" data-latag="sound">谐音梗</button>
+                    <button type="button" class="filter-pill" data-latag="story">个人经历</button>
+                  </div>
+                  <input id="lookup-anchor-input" class="search-input anchor-input" type="text" maxlength="200" placeholder="写下你的画面、熟词或谐音，回车保存..." autocomplete="off" />
+                  <div class="anchor-editor-actions">
+                    <button type="button" id="btn-lookup-anchor-save" class="primary-btn anchor-sm-btn">保存</button>
+                    <button type="button" id="btn-lookup-anchor-apply" class="flat-btn anchor-sm-btn">套用推荐</button>
+                    <button type="button" id="btn-lookup-anchor-clear" class="ghost-btn anchor-sm-btn">清除</button>
+                  </div>
+                </div>
               </div>
 
               <div class="sub-card">
-                <div class="sub-card-title">词根词缀拆解</div>
+                <div class="sub-card-title">词根拆解</div>
                 <div id="lookup-morph-body" class="rich-body"></div>
               </div>
 
@@ -289,6 +320,7 @@
             <button id="btn-grammar-drill" class="primary-btn">语法综合小测</button>
           </div>
         </div>
+        <div class="thin-progress"><div id="grammar-progress-fill" class="thin-progress-fill"></div></div>
 
         <div class="filter-toolbar">
           <div id="grammar-filter-pills" class="filter-pills">
@@ -370,6 +402,7 @@
           </div>
           <div class="stat-tile"><div id="stat-dirty" class="stat-num">0</div><div class="muted-text">待同步变更</div></div>
         </div>
+        <div id="sync-extra-stats" class="sync-extra-pills"></div>
 
         <div class="section-card">
           <div class="section-title">云端同步</div>
@@ -432,12 +465,18 @@
             </label>
           </div>
           <div class="form-row">
-            <label for="set-rate">朗读语速（WPM）</label>
-            <input id="set-rate" type="number" min="100" max="260" value="165" />
+            <label for="set-rate">朗读语速</label>
+            <div class="ios-range-wrap">
+              <input id="set-rate" class="ios-range" type="range" min="100" max="260" step="5" value="165" />
+              <span id="set-rate-val" class="range-val-pill">165 WPM</span>
+            </div>
           </div>
           <div class="form-row">
-            <label for="set-pause">对比连读停顿（秒）</label>
-            <input id="set-pause" type="number" min="0.2" max="2.5" step="0.1" value="0.8" />
+            <label for="set-pause">对比连读停顿</label>
+            <div class="ios-range-wrap">
+              <input id="set-pause" class="ios-range" type="range" min="0.2" max="2.5" step="0.1" value="0.8" />
+              <span id="set-pause-val" class="range-val-pill">0.8 秒</span>
+            </div>
           </div>
           <div class="form-row">
             <span></span>
@@ -470,7 +509,10 @@
         </div>
 
         <div class="save-bar">
-          <span id="settings-hint" class="muted-text"></span>
+          <div class="save-bar-left">
+            <span id="app-version-tag" class="version-pill">v24</span>
+            <span id="settings-hint" class="muted-text"></span>
+          </div>
           <div class="btn-row">
             <button id="btn-force-reload" class="flat-btn">检查更新 / 刷新页面</button>
             <button id="btn-save-settings" class="primary-btn">保存并应用设置</button>
@@ -578,6 +620,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=23"></script>
+  <script type="module" src="./js/app.js?v=24"></script>
 </body>
 </html>

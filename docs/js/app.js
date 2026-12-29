@@ -22,6 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
+const APP_VERSION = 'v24';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -51,8 +52,12 @@ const studyState = {
 
 const lookupState = {
   results: [],
+  selectedIdx: 0,
   selectedWord: null,
   selectedGroup: null,
+  currentAutoAnchor: null,
+  anchorEditorOpen: false,
+  selectedAnchorTag: 'scene',
   compareExpanded: false,
 };
 
@@ -94,6 +99,31 @@ const gDrillState = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+function formatFriendlyTime(raw) {
+  if (!raw || raw === '尚未同步') return '尚未同步';
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return String(raw);
+  const hh = String(dt.getHours()).padStart(2, '0');
+  const mm = String(dt.getMinutes()).padStart(2, '0');
+  if (localDateKey(dt) === localDateKey()) return `今天 ${hh}:${mm}`;
+  return `${dt.getMonth() + 1}月${dt.getDate()}日 ${hh}:${mm}`;
+}
+
+function highlightMatchHtml(text, query) {
+  const raw = String(text || '');
+  const q = String(query || '').trim();
+  if (!q) return escapeHtml(raw);
+  const low = raw.toLowerCase();
+  const qLow = q.toLowerCase();
+  const idx = low.indexOf(qLow);
+  if (idx === -1) return escapeHtml(raw);
+  return (
+    escapeHtml(raw.slice(0, idx)) +
+    `<mark class="match-hl">${escapeHtml(raw.slice(idx, idx + q.length))}</mark>` +
+    escapeHtml(raw.slice(idx + q.length))
+  );
+}
 
 function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
@@ -1125,7 +1155,7 @@ function showCurrentStudyWord(autoSpeak = true, enterDirection = 'next') {
   const posChip = word.pos ? `<span class="pos-chip">${escapeHtml(word.pos)}</span>` : '';
   $('study-meaning').innerHTML = `${posChip}${escapeHtml(word.meaning || '（暂无释义）')}`;
   $('study-example').textContent = word.example || '';
-  $('study-example').classList.toggle('hidden', !word.example);
+  $('study-example-row').classList.toggle('hidden', !word.example);
   $('study-example-cn').textContent = word.example_cn || '';
   $('study-example-cn').classList.toggle('hidden', !word.example_cn);
 
@@ -1439,6 +1469,7 @@ function refreshLookupView() {
 
 function runLookupSearch(query, speakFirst = false) {
   lookupState.results = store.searchWords(query, 80);
+  lookupState.selectedIdx = 0;
   const q = String(query || '').trim();
   $('lookup-match-hint').textContent = q
     ? `匹配到 ${lookupState.results.length} 条结果（最多前 80 条）`
@@ -1450,21 +1481,18 @@ function runLookupSearch(query, speakFirst = false) {
       (w, idx) => `
       <div class="list-row${idx === 0 ? ' active' : ''}" data-lookup-idx="${idx}">
         <div class="list-row-top">
-          <span class="list-row-word">${escapeHtml(w.word)}</span>
+          <span class="list-row-word">${highlightMatchHtml(w.word, q)}</span>
           ${w.ipa ? `<span class="subtle-text">${escapeHtml(w.ipa)}</span>` : ''}
           ${w.group_id ? '<span class="mini-tag">易混</span>' : ''}
         </div>
-        <div class="list-row-mean">${escapeHtml((w.pos ? `${w.pos} ` : '') + w.meaning)}</div>
+        <div class="list-row-mean">${highlightMatchHtml((w.pos ? `${w.pos} ` : '') + w.meaning, q)}</div>
       </div>`
     )
     .join('');
 
   listEl.querySelectorAll('[data-lookup-idx]').forEach((row) => {
     row.addEventListener('click', () => {
-      listEl.querySelectorAll('.list-row').forEach((r) => r.classList.remove('active'));
-      row.classList.add('active');
-      const idx = Number(row.dataset.lookupIdx);
-      showLookupDetail(lookupState.results[idx], store.settings.auto_speak);
+      selectLookupResultIndex(Number(row.dataset.lookupIdx), store.settings.auto_speak, true);
     });
   });
 
@@ -1480,10 +1508,87 @@ function runLookupSearch(query, speakFirst = false) {
   }
 }
 
+function selectLookupResultIndex(idx, speak = false, scrollMobile = false) {
+  if (!lookupState.results.length) return;
+  const clamped = Math.max(0, Math.min(lookupState.results.length - 1, idx));
+  lookupState.selectedIdx = clamped;
+  const listEl = $('lookup-list');
+  listEl.querySelectorAll('.list-row').forEach((r) => {
+    const active = Number(r.dataset.lookupIdx) === clamped;
+    r.classList.toggle('active', active);
+    if (active && typeof r.scrollIntoView === 'function') {
+      r.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  showLookupDetail(lookupState.results[clamped], speak);
+  if (scrollMobile && window.innerWidth <= 767) {
+    $('lookup-detail-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function setLookupAnchorTagSelection(tag) {
+  lookupState.selectedAnchorTag = ANCHOR_TAG_MAP[tag] ? tag : 'scene';
+  document.querySelectorAll('#lookup-anchor-tags .filter-pill').forEach((pill) => {
+    pill.classList.toggle('selected', pill.dataset.latag === lookupState.selectedAnchorTag);
+  });
+}
+
+function renderLookupAnchorUI(entry) {
+  if (!entry) return;
+  const custom = anchorMgr.getCustom(entry.word_id);
+  $('lookup-anchor-body').innerHTML = renderAnchorDisplayHtml(lookupState.currentAutoAnchor, custom);
+  const editBtn = $('btn-lookup-anchor-edit');
+  editBtn.textContent = lookupState.anchorEditorOpen
+    ? '收起编辑'
+    : custom ? '编辑我的锚点' : '+ 记我的锚点';
+  $('lookup-anchor-editor').classList.toggle('hidden', !lookupState.anchorEditorOpen);
+  $('btn-lookup-anchor-clear').classList.toggle('hidden', !custom);
+}
+
+function toggleLookupAnchorEditor(forceOpen = null) {
+  if (!lookupState.selectedWord) return;
+  const next = forceOpen === null ? !lookupState.anchorEditorOpen : Boolean(forceOpen);
+  lookupState.anchorEditorOpen = next;
+  if (next) {
+    const custom = anchorMgr.getCustom(lookupState.selectedWord.word_id);
+    setLookupAnchorTagSelection(custom ? custom.tag : 'scene');
+    $('lookup-anchor-input').value = custom ? custom.text : '';
+  }
+  renderLookupAnchorUI(lookupState.selectedWord);
+  if (next) {
+    const inp = $('lookup-anchor-input');
+    inp.focus();
+    inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } else {
+    $('lookup-anchor-input').blur();
+  }
+}
+
+function saveLookupAnchor() {
+  if (!lookupState.selectedWord) return;
+  const inp = $('lookup-anchor-input');
+  const raw = inp.value.trim();
+  inp.blur();
+  if (!raw) {
+    anchorMgr.removeCustom(lookupState.selectedWord.word_id);
+    showToast('已清除个人锚点', 'info');
+  } else {
+    anchorMgr.setCustom(lookupState.selectedWord.word_id, raw, lookupState.selectedAnchorTag);
+    triggerHaptic(10);
+    showToast('个人锚点已保存', 'ok');
+  }
+  lookupState.anchorEditorOpen = false;
+  renderLookupAnchorUI(lookupState.selectedWord);
+  if (studyState.currentWord && studyState.currentWord.word_id === lookupState.selectedWord.word_id) {
+    renderStudyAnchorUI(studyState.currentWord);
+  }
+}
+
 function showLookupDetail(entry, speak = false) {
   lookupState.selectedWord = entry;
   lookupState.selectedGroup = store.getGroupForWord(entry.word_id);
   lookupState.compareExpanded = false;
+  lookupState.anchorEditorOpen = false;
   $('lookup-feedback').textContent = '';
 
   $('lookup-word').textContent = entry.word;
@@ -1498,15 +1603,14 @@ function showLookupDetail(entry, speak = false) {
   $('lookup-mnemonic').textContent = entry.mnemonic ? `助记：${entry.mnemonic}` : '';
   $('lookup-mnemonic').classList.toggle('hidden', !entry.mnemonic);
   $('lookup-example').textContent = entry.example || '';
-  $('lookup-example').classList.toggle('hidden', !entry.example);
+  $('lookup-example-row').classList.toggle('hidden', !entry.example);
   $('lookup-example-cn').textContent = entry.example_cn || '';
   $('lookup-example-cn').classList.toggle('hidden', !entry.example_cn);
 
   const morph = analyzeMorphology(entry.word, entry.pos, entry.meaning, entry.mnemonic);
   $('lookup-morph-body').innerHTML = renderMorphologyHtml(morph);
-  const lookupAutoAnchor = buildAutoAnchor(entry, morph, lookupState.selectedGroup);
-  const lookupCustomAnchor = anchorMgr.getCustom(entry.word_id);
-  $('lookup-anchor-body').innerHTML = renderAnchorDisplayHtml(lookupAutoAnchor, lookupCustomAnchor);
+  lookupState.currentAutoAnchor = buildAutoAnchor(entry, morph, lookupState.selectedGroup);
+  renderLookupAnchorUI(entry);
 
   const hasGroup = Boolean(lookupState.selectedGroup && lookupState.selectedGroup.words.length >= 2);
   $('lookup-conf-bar').classList.toggle('hidden', !hasGroup);
@@ -1535,8 +1639,9 @@ function refreshConfusableView(keepExpanded = false, resetLimit = true) {
     .map((grp, idx) => {
       const ctype = grp.confusion_type || 'visual';
       const tipPreview = grp.tip || grp.words.map((w) => `${w.word}: ${w.meaning}`).join(' · ');
+      const isSelected = Boolean(confState.selectedGroup && confState.selectedGroup.group_id === grp.group_id);
       return `
-        <div class="list-row conf-row" data-conf-idx="${idx}">
+        <div class="list-row conf-row${isSelected ? ' active' : ''}" data-conf-idx="${idx}" data-conf-gid="${escapeHtml(grp.group_id)}">
           <span class="type-pill type-${ctype}">${TYPE_LABELS[ctype] || '形近'}</span>
           <div class="conf-row-text">
             <div class="list-row-word">${escapeHtml(grp.title)}</div>
@@ -1570,15 +1675,20 @@ function refreshConfusableView(keepExpanded = false, resetLimit = true) {
 
 function selectConfusableGroup(group) {
   confState.selectedGroup = group;
+  document.querySelectorAll('#conf-list .conf-row').forEach((r) => {
+    r.classList.toggle('active', r.dataset.confGid === group.group_id);
+  });
   const panel = $('conf-compare-panel');
   renderComparePanel(panel, group, null, { showQuizBtn: true });
   panel.classList.remove('hidden');
   $('btn-conf-collapse').classList.remove('hidden');
   $('btn-conf-single-audio').classList.remove('hidden');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function collapseConfusablePanel() {
   confState.selectedGroup = null;
+  document.querySelectorAll('#conf-list .conf-row').forEach((r) => r.classList.remove('active'));
   $('conf-compare-panel').classList.add('hidden');
   $('btn-conf-collapse').classList.add('hidden');
   $('btn-conf-single-audio').classList.add('hidden');
@@ -1720,6 +1830,7 @@ function submitQuizChoice(idx) {
   }
 
   $('quiz-options').querySelectorAll('.quiz-opt-btn').forEach((btn, i) => {
+    btn.classList.add('is-locked');
     if (q.options[i].word_id === q.target.word_id) {
       btn.classList.add('correct');
       if (isRight) btn.classList.add('ios-pop-ok');
@@ -1765,9 +1876,16 @@ function refreshSyncView() {
 
   const mode = store.effectiveSyncMode();
   const modeDesc = mode === 'supabase'
-    ? 'Supabase 云端双向同步（与 Windows .exe 共用 user_progress 表）'
-    : '本地浏览器离线存储（在「设置」填入 Supabase 密钥即可开启手机↔电脑双向同步）';
-  $('sync-meta').textContent = `当前词库版本：v${store.vocabVersion} · 通道：${modeDesc} · 用户 ID：${store.settings.user_id} · 最近同步：${st.lastSyncAt}`;
+    ? 'Supabase 云端双向同步'
+    : '本地离线存储（在「设置」填密钥可跨端同步）';
+  $('sync-meta').textContent = `词库 v${store.vocabVersion} · ${modeDesc} · 用户 ${store.settings.user_id} · 最近同步：${formatFriendlyTime(st.lastSyncAt)}`;
+
+  const gStats = grammar.getStats();
+  const anchorCount = anchorMgr.count();
+  $('sync-extra-stats').innerHTML =
+    `<span class="extra-stat-chip">⚓ 个人锚点 <strong>${anchorCount}</strong> 条</span>` +
+    `<span class="extra-stat-chip">语法已掌握 <strong>${gStats.mastered} / ${gStats.total}</strong></span>` +
+    `<span class="extra-stat-chip">已熟练词条 <strong>${st.masteredWords}</strong></span>`;
 }
 
 function disarmResetButton() {
@@ -1904,7 +2022,10 @@ function populateSettingsForm() {
   $('set-sync-batch').value = s.sync_batch_size;
   $('set-autospeak').checked = Boolean(s.auto_speak);
   $('set-rate').value = s.tts_rate;
+  $('set-rate-val').textContent = `${s.tts_rate} WPM`;
   $('set-pause').value = s.tts_pause_sec;
+  $('set-pause-val').textContent = `${Number(s.tts_pause_sec).toFixed(1)} 秒`;
+  $('app-version-tag').textContent = APP_VERSION;
   $('set-sync-mode').value = s.sync_mode;
   $('set-sb-url').value = s.supabase_url;
   $('set-sb-key').value = s.supabase_key;
@@ -1990,9 +2111,15 @@ function switchPage(page) {
 }
 
 // --- 3.5. CET-6 GRAMMAR VIEW & DRILL ---
+function updateGrammarProgressBar(st) {
+  const pct = st.total ? Math.round((st.mastered / st.total) * 100) : 0;
+  $('grammar-progress-fill').style.width = `${pct}%`;
+}
+
 function refreshGrammarView(scrollDetailToTop = false) {
   const st = grammar.getStats();
   $('grammar-stats').textContent = `已掌握 ${st.mastered} / ${st.total}`;
+  updateGrammarProgressBar(st);
   grammarState.filtered = grammar.getFilteredTopics(grammar.filter, $('grammar-search').value);
   const q = String($('grammar-search').value || '').trim();
   $('grammar-match-hint').textContent = q
@@ -2122,6 +2249,7 @@ function renderGrammarDetail(scrollTop = false) {
 function updateGrammarMasteryBadgesInPlace(topicId) {
   const st = grammar.getStats();
   $('grammar-stats').textContent = `已掌握 ${st.mastered} / ${st.total}`;
+  updateGrammarProgressBar(st);
   const mastered = grammar.isMastered(topicId);
   if (grammar.selectedId === topicId) {
     const masterBtn = $('btn-grammar-master');
@@ -2300,6 +2428,7 @@ function submitGrammarDrillChoice(idx) {
   if (ok) gDrillState.correct += 1;
 
   $('gdrill-options').querySelectorAll('.quiz-opt-btn').forEach((btn, i) => {
+    btn.classList.add('is-locked');
     if (i === q.answer) {
       btn.classList.add('correct');
       if (ok) btn.classList.add('ios-pop-ok');
@@ -2363,6 +2492,20 @@ function wireEvents() {
       tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
     }
   });
+  $('btn-speak-example').addEventListener('click', () => {
+    if (studyState.currentWord && studyState.currentWord.example) {
+      pulseSpeakButton($('btn-speak-example'));
+      tts.speakWord(studyState.currentWord.example, `ex_${studyState.currentWord.word_id}`, false);
+    }
+  });
+  $('study-sync-hint').addEventListener('click', () => {
+    if (store.effectiveSyncMode() === 'supabase') {
+      showToast('正在双向同步云端进度...', 'info');
+      triggerBackgroundSync(true);
+    } else {
+      switchPage('sync');
+    }
+  });
   $('btn-reveal-answer').addEventListener('click', toggleStudyAnswer);
   $('btn-anchor-hint').addEventListener('click', toggleStudyAnchorCue);
   $('btn-study-anchor-edit').addEventListener('click', () => toggleStudyAnchorEditor());
@@ -2419,7 +2562,14 @@ function wireEvents() {
   // Lookup view controls
   $('lookup-input').addEventListener('input', (e) => runLookupSearch(e.target.value, false));
   $('lookup-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && lookupState.selectedWord) {
+    if (e.key === 'ArrowDown' && lookupState.results.length) {
+      e.preventDefault();
+      selectLookupResultIndex(lookupState.selectedIdx + 1, false, false);
+    } else if (e.key === 'ArrowUp' && lookupState.results.length) {
+      e.preventDefault();
+      selectLookupResultIndex(lookupState.selectedIdx - 1, false, false);
+    } else if (e.key === 'Enter' && lookupState.selectedWord) {
+      pulseSpeakButton($('lookup-speak-btn'));
       tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
     }
   });
@@ -2427,6 +2577,47 @@ function wireEvents() {
     if (lookupState.selectedWord) {
       pulseSpeakButton($('lookup-speak-btn'));
       tts.speakWord(lookupState.selectedWord.word, lookupState.selectedWord.word_id, false);
+    }
+  });
+  $('lookup-speak-ex-btn').addEventListener('click', () => {
+    if (lookupState.selectedWord && lookupState.selectedWord.example) {
+      pulseSpeakButton($('lookup-speak-ex-btn'));
+      tts.speakWord(lookupState.selectedWord.example, `lex_${lookupState.selectedWord.word_id}`, false);
+    }
+  });
+  $('btn-lookup-anchor-edit').addEventListener('click', () => toggleLookupAnchorEditor());
+  document.querySelectorAll('#lookup-anchor-tags .filter-pill').forEach((pill) => {
+    pill.addEventListener('click', () => setLookupAnchorTagSelection(pill.dataset.latag));
+  });
+  $('btn-lookup-anchor-save').addEventListener('click', saveLookupAnchor);
+  $('btn-lookup-anchor-apply').addEventListener('click', () => {
+    if (lookupState.currentAutoAnchor) {
+      $('lookup-anchor-input').value = lookupState.currentAutoAnchor.suggestionText.slice(0, 200);
+      $('lookup-anchor-input').focus();
+      showToast('已填入推荐锚点', 'info');
+    }
+  });
+  $('btn-lookup-anchor-clear').addEventListener('click', () => {
+    if (!lookupState.selectedWord) return;
+    anchorMgr.removeCustom(lookupState.selectedWord.word_id);
+    const inp = $('lookup-anchor-input');
+    inp.value = '';
+    inp.blur();
+    lookupState.anchorEditorOpen = false;
+    renderLookupAnchorUI(lookupState.selectedWord);
+    if (studyState.currentWord && studyState.currentWord.word_id === lookupState.selectedWord.word_id) {
+      renderStudyAnchorUI(studyState.currentWord);
+    }
+    showToast('已清除个人锚点', 'info');
+  });
+  $('lookup-anchor-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveLookupAnchor();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.target.blur();
+      toggleLookupAnchorEditor(false);
     }
   });
   $('lookup-toggle-compare').addEventListener('click', () => {
@@ -2703,6 +2894,16 @@ function wireEvents() {
     triggerHaptic(8);
     showToast($('set-autospeak').checked ? '已开启翻卡自动发音' : '已关闭翻卡自动发音', 'info');
   });
+  $('set-rate').addEventListener('input', () => {
+    const v = Number($('set-rate').value) || 165;
+    $('set-rate-val').textContent = `${v} WPM`;
+    tts.configure({ ttsRate: v });
+  });
+  $('set-pause').addEventListener('input', () => {
+    const v = Number($('set-pause').value) || 0.8;
+    $('set-pause-val').textContent = `${v.toFixed(1)} 秒`;
+    tts.configure({ ttsPauseSec: v });
+  });
   $('btn-save-settings').addEventListener('click', () => saveSettingsFromForm(true));
   $('btn-force-reload').addEventListener('click', async () => {
     $('settings-hint').textContent = '正在检查并更新到最新版本...';
@@ -2717,8 +2918,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
       const bustUrls = [
-        './', './index.html', './styles.css?v=23', './sw.js',
-        './js/app.js?v=23', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=24', './sw.js',
+        './js/app.js?v=24', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
       ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));

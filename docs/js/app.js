@@ -494,9 +494,18 @@ function reconcileStudyQueueAfterPull(syncRes = null) {
   }
 
   // 3. Check EVERY queued word (including queue[0]!) against synced future progress (completed on other device)
+  // Keep the currently-displayed Forget/Fuzzy detail card in place until user clicks "记住了，下一个"
+  const activeFeedbackWid =
+    studyState.feedbackActive && studyState.pendingFeedbackEntry
+      ? studyState.pendingFeedbackEntry.word.word_id
+      : null;
   const kept = [...toPrepend];
   for (const w of studyState.queue) {
     if (prependedIds.has(w.word_id)) continue;
+    if (w.word_id === activeFeedbackWid) {
+      kept.push(w);
+      continue;
+    }
     const p = store.getProgress(w.word_id);
     const completedElsewhere = Boolean(p && !p.dirty && store.isWordStudiedForFuture(w.word_id));
     if (completedElsewhere) {
@@ -515,6 +524,7 @@ function reconcileStudyQueueAfterPull(syncRes = null) {
   const partialToday = todayDone.length % batchSize;
   if (partialToday > 0 && studyState.completedIds.size < partialToday) {
     for (const wid of todayDone.slice(-partialToday)) {
+      if (wid === activeFeedbackWid) continue;
       if (!studyState.completedIds.has(wid)) {
         studyState.completedIds.add(wid);
         const w = store.wordsById.get(wid);
@@ -525,7 +535,7 @@ function reconcileStudyQueueAfterPull(syncRes = null) {
       }
     }
     for (let i = kept.length - 1; i >= 0; i -= 1) {
-      if (studyState.completedIds.has(kept[i].word_id)) {
+      if (kept[i].word_id !== activeFeedbackWid && studyState.completedIds.has(kept[i].word_id)) {
         kept.splice(i, 1);
       }
     }
@@ -857,8 +867,10 @@ function goPreviousWord() {
   if (!studyState.history.length) return;
 
   // Roll back current unsaved-advance Forget/Fuzzy feedback rating if active
+  let hadCurPrev = false;
   if (studyState.feedbackActive && studyState.pendingFeedbackEntry) {
     const cur = studyState.pendingFeedbackEntry;
+    hadCurPrev = Boolean(cur.prevProgress);
     store.restoreProgress(cur.word.word_id, cur.prevProgress);
     studyState.completedIds.delete(cur.word.word_id);
     studyState.feedbackActive = false;
@@ -868,7 +880,7 @@ function goPreviousWord() {
 
   const prev = studyState.history.pop();
   store.restoreProgress(prev.word.word_id, prev.prevProgress);
-  if (prev.prevProgress && store.effectiveSyncMode() === 'supabase') {
+  if ((prev.prevProgress || hadCurPrev) && store.effectiveSyncMode() === 'supabase') {
     store.notifyWordReviewed((res) => {
       $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
       if (currentPage === 'sync') refreshSyncView();
@@ -1288,7 +1300,10 @@ function renderStudiedList() {
           </div>
         </div>`;
     })
-    .join('');
+    .join('') +
+    (rows.length > 200
+      ? `<div class="subtle-text center-empty" style="padding:10px 6px;">仅展示最近 200 条（共 ${rows.length} 条），可输入关键词精准搜索</div>`
+      : '');
 
   listEl.querySelectorAll('[data-sspeak]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1351,6 +1366,7 @@ function populateSettingsForm() {
 
 function saveSettingsFromForm(showHint = true) {
   const prevLimit = store.settings.daily_new_limit;
+  const prevSyncSig = `${store.settings.sync_mode}|${store.settings.supabase_url}|${store.settings.supabase_key}|${store.settings.user_id}`;
   const saved = store.saveSettings({
     theme: $('set-theme').value,
     daily_new_limit: Number($('set-batch').value),
@@ -1369,6 +1385,15 @@ function saveSettingsFromForm(showHint = true) {
     reloadStudyQueue(false, { forceNew: true });
   }
   refreshSyncView();
+  const nextSyncSig = `${saved.sync_mode}|${saved.supabase_url}|${saved.supabase_key}|${saved.user_id}`;
+  if (nextSyncSig !== prevSyncSig) {
+    if (store.effectiveSyncMode() === 'supabase') {
+      $('study-sync-hint').textContent = '同步云端进度...';
+      triggerBackgroundSync(true);
+    } else {
+      $('study-sync-hint').textContent = '本地离线模式';
+    }
+  }
   if (showHint) {
     $('settings-hint').textContent = `设置已保存（当前同步模式：${store.effectiveSyncMode()}）`;
   }
@@ -1594,9 +1619,12 @@ function renderGrammarInlineQuiz(topic) {
     })
     .join('');
 
+  const footerMsg = allRight
+    ? (grammar.isMastered(topic.id) ? '本节 2 题全部答对，已自动标记为「已掌握 ✓」' : '本节 2 题已全部答对 ✓')
+    : '可直接点其他选项复盘，或点击右侧重做';
   const footerHtml = anyAnswered
     ? `<div class="grammar-quiz-footer">
-        <span class="subtle-text">${allRight ? '本节 2 题全部答对，已自动标记为「已掌握 ✓」' : '可直接点其他选项复盘，或点击右侧重做'}</span>
+        <span class="subtle-text">${footerMsg}</span>
         <button class="ghost-btn" data-gquiz-reset="1">重做本节题目</button>
       </div>`
     : '';
@@ -1807,6 +1835,18 @@ function wireEvents() {
   $('lookup-add-today').addEventListener('click', async () => {
     if (!lookupState.selectedWord) return;
     const w = lookupState.selectedWord;
+    // Commit any active Forget/Fuzzy feedback card before modifying queue
+    if (studyState.feedbackActive && studyState.pendingFeedbackEntry && studyState.queue.length) {
+      const cur = studyState.pendingFeedbackEntry;
+      if (!studyState.pendingRequeueWord) {
+        studyState.queue.shift();
+        studyState.history.push(cur);
+        studyState.completedIds.add(cur.word.word_id);
+      }
+      studyState.feedbackActive = false;
+      studyState.pendingFeedbackEntry = null;
+      studyState.pendingRequeueWord = null;
+    }
     store.scheduleForToday(w.word_id);
     $('lookup-feedback').textContent = `已将「${w.word}」加入今日复习队列。`;
     studyState.completedIds.delete(w.word_id);
@@ -1862,6 +1902,8 @@ function wireEvents() {
     if (!grammar.selectedId) return;
     grammar.toggleMastered(grammar.selectedId);
     updateGrammarMasteryBadgesInPlace(grammar.selectedId);
+    const t = grammar.topicsById.get(grammar.selectedId);
+    if (t) renderGrammarInlineQuiz(t);
   });
   $('btn-grammar-prev').addEventListener('click', () => {
     const idx = grammarState.filtered.findIndex((t) => t.id === grammar.selectedId);
@@ -1886,6 +1928,9 @@ function wireEvents() {
 
   // Quiz modal controls
   $('quiz-close').addEventListener('click', closeQuiz);
+  $('quiz-modal').addEventListener('click', (e) => {
+    if (e.target === $('quiz-modal')) closeQuiz();
+  });
   $('quiz-mode-cloze').addEventListener('click', () => {
     if (quizState.mode !== 'cloze') {
       quizState.mode = 'cloze';
@@ -2051,7 +2096,7 @@ function wireEvents() {
       }
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update()));
+        await Promise.all(regs.map((r) => r.unregister()));
       }
     } catch (_) {}
     window.location.reload();
@@ -2076,6 +2121,8 @@ function wireEvents() {
       $('lookup-input').select();
       return;
     }
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
     if (['input', 'textarea', 'select'].includes(tag)) return;

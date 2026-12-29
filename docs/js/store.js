@@ -557,13 +557,29 @@ export class VocabStore {
     }
     try {
       const uid = encodeURIComponent(this.settings.user_id);
-      const url = `${this.settings.supabase_url}/rest/v1/user_progress?user_id=eq.${uid}&select=*`;
-      const resp = await fetch(url, { headers: this._supabaseHeaders() });
-      if (!resp.ok) throw new Error(await this._formatHttpError(resp));
-      const rows = await resp.json();
+      const PAGE_SIZE = 1000;
+      const MAX_PAGES = 20;
+      const allRows = [];
+      let completeFetch = false;
+
+      // Paginate past PostgREST's default 1000-row cap so learners with >1000 studied words never lose progress
+      for (let pageIdx = 0; pageIdx < MAX_PAGES; pageIdx += 1) {
+        const offset = pageIdx * PAGE_SIZE;
+        const url = `${this.settings.supabase_url}/rest/v1/user_progress?user_id=eq.${uid}&select=*&order=word_id.asc&limit=${PAGE_SIZE}&offset=${offset}`;
+        const resp = await fetch(url, { headers: this._supabaseHeaders() });
+        if (!resp.ok) throw new Error(await this._formatHttpError(resp));
+        const page = await resp.json();
+        if (!Array.isArray(page)) throw new Error('云端返回格式异常');
+        for (const r of page) allRows.push(r);
+        if (page.length < PAGE_SIZE) {
+          completeFetch = true;
+          break;
+        }
+      }
+
       let applied = 0;
       const remoteIds = new Set();
-      for (const remote of rows || []) {
+      for (const remote of allRows) {
         if (!remote || !remote.word_id) continue;
         const wid = String(remote.word_id);
         remoteIds.add(wid);
@@ -573,14 +589,16 @@ export class VocabStore {
           applied += 1;
         }
       }
-      // Prune previously-synced (dirty === false) local records that were deleted remotely (reset or undo)
+      // Only prune remote deletions when every page was fetched cleanly
       let removed = 0;
       const removedIds = [];
-      for (const [wid, local] of Object.entries(this.progress)) {
-        if (local && !local.dirty && !remoteIds.has(wid)) {
-          delete this.progress[wid];
-          removed += 1;
-          removedIds.push(wid);
+      if (completeFetch) {
+        for (const [wid, local] of Object.entries(this.progress)) {
+          if (local && !local.dirty && !remoteIds.has(wid)) {
+            delete this.progress[wid];
+            removed += 1;
+            removedIds.push(wid);
+          }
         }
       }
       if (applied > 0 || removed > 0) this._saveProgress();
@@ -613,43 +631,55 @@ export class VocabStore {
       }
       return { ok: true, mode: 'supabase', pushed: 0, message: '本地进度已是最新，无需推送。' };
     }
-    const dirty = Object.values(this.progress).filter((p) => p.dirty);
-    if (!dirty.length) {
+    const dirtyAll = Object.values(this.progress).filter((p) => p.dirty);
+    if (!dirtyAll.length) {
       this._completedSincePush = 0;
       return { ok: true, mode: 'supabase', pushed: 0, message: '本地进度已是最新，无需推送。' };
     }
-    // Snapshot exact updated_at sent for each dirty word so concurrent edits aren't wrongly cleared
-    const sentTsByWord = new Map(dirty.map((p) => [p.word_id, p.updated_at]));
+    // Browsers cap keepalive fetch body at 64 KB (~120 rows safely); normal sync chunks in 500-row batches
+    const toSend = keepalive
+      ? [...dirtyAll]
+          .sort((a, b) => (parseTsMs(b.updated_at) || 0) - (parseTsMs(a.updated_at) || 0))
+          .slice(0, 120)
+      : dirtyAll;
+    const CHUNK_SIZE = keepalive ? 120 : 500;
+
     const run = async () => {
       try {
         const url = `${this.settings.supabase_url}/rest/v1/user_progress?on_conflict=user_id,word_id`;
-        const payload = dirty.map((p) => ({
-          user_id: this.settings.user_id,
-          word_id: p.word_id,
-          easiness_factor: Math.round(Number(p.easiness_factor || 2.5) * 10000) / 10000,
-          interval: Math.trunc(Number(p.interval || 0)),
-          repetitions: Math.trunc(Number(p.repetitions || 0)),
-          next_review_at: p.next_review_at || nowIsoUtc(),
-          wrong_count: Math.trunc(Number(p.wrong_count || 0)),
-          updated_at: p.updated_at || nowIsoUtc(),
-        }));
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-          body: JSON.stringify(payload),
-          keepalive: Boolean(keepalive),
-        });
-        if (!resp.ok) throw new Error(await this._formatHttpError(resp));
-        for (const [wid, sentTs] of sentTsByWord.entries()) {
-          if (this.progress[wid] && this.progress[wid].updated_at === sentTs) {
-            this.progress[wid].dirty = false;
+        let totalPushed = 0;
+        for (let i = 0; i < toSend.length; i += CHUNK_SIZE) {
+          const chunk = toSend.slice(i, i + CHUNK_SIZE);
+          const sentTsByWord = new Map(chunk.map((p) => [p.word_id, p.updated_at]));
+          const payload = chunk.map((p) => ({
+            user_id: this.settings.user_id,
+            word_id: p.word_id,
+            easiness_factor: Math.round(Number(p.easiness_factor || 2.5) * 10000) / 10000,
+            interval: Math.trunc(Number(p.interval || 0)),
+            repetitions: Math.trunc(Number(p.repetitions || 0)),
+            next_review_at: p.next_review_at || nowIsoUtc(),
+            wrong_count: Math.trunc(Number(p.wrong_count || 0)),
+            updated_at: p.updated_at || nowIsoUtc(),
+          }));
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: this._supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+            body: JSON.stringify(payload),
+            keepalive: Boolean(keepalive),
+          });
+          if (!resp.ok) throw new Error(await this._formatHttpError(resp));
+          for (const [wid, sentTs] of sentTsByWord.entries()) {
+            if (this.progress[wid] && this.progress[wid].updated_at === sentTs) {
+              this.progress[wid].dirty = false;
+            }
           }
+          totalPushed += payload.length;
+          this._saveProgress();
         }
-        this._saveProgress();
         this._completedSincePush = 0;
         this.meta.lastSyncAt = nowIsoUtc();
         this._saveMeta();
-        return { ok: true, mode: 'supabase', pushed: payload.length, message: `已推送 ${payload.length} 条学习进度到云端` };
+        return { ok: true, mode: 'supabase', pushed: totalPushed, message: `已推送 ${totalPushed} 条学习进度到云端` };
       } catch (err) {
         return { ok: false, mode: 'supabase', pushed: 0, message: `推送云端失败：${err.message}` };
       }

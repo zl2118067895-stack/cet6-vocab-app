@@ -1,7 +1,7 @@
 // Anchor Memory (锚点记忆) engine: active-recall cues, curated visual/letter hooks,
 // embedded familiar-word detection, and user personal anchors persisted in localStorage.
 
-import { escapeHtml } from './diff.js';
+import { escapeHtml, maskWordInSentence } from './diff.js';
 
 const STORAGE_ANCHORS_KEY = 'cet6_pwa_anchors_v1';
 
@@ -430,16 +430,14 @@ export function buildAutoAnchor(wordEntry, morphBreakdown = null, group = null) 
 
   // 2. Morphology block anchor (prefix / root / suffix)
   if (morphBreakdown && Array.isArray(morphBreakdown.parts) && morphBreakdown.parts.length >= 2) {
-    const formula = morphBreakdown.parts.map((p) => `${p.part}(${p.role === 'root' ? '核心' : p.role === 'prefix' ? '前' : '后'})`).join(' + ');
-    const summary = String(morphBreakdown.summary || '').trim();
+    const formula = morphBreakdown.parts
+      .map((p) => `${p.text}(${p.kind === 'root' ? '核心' : p.kind === 'prefix' ? '前' : '后'})`)
+      .join(' + ');
     if (!mnemonic) {
       hooks.push(`词块锚点：${formula}`);
     }
     if (!frontCues.length) {
       frontCues.push(`拆块回忆：${formula}`);
-    }
-    if (summary && !mnemonic) {
-      hooks.push(summary);
     }
   }
 
@@ -465,18 +463,25 @@ export function buildAutoAnchor(wordEntry, morphBreakdown = null, group = null) 
     }
   }
 
-  // 5. Scene / context fallback using example or concise meaning image
+  // 5. Scene / context fallback (use masked English sentence on front to avoid spoiling Chinese meaning)
   let scene = '';
+  let isPromptFallback = false;
   const ex = String((wordEntry && wordEntry.example) || '').trim();
   const exCn = String((wordEntry && wordEntry.example_cn) || '').trim();
   if (ex && exCn) {
     scene = `场景定格：${exCn}`;
     if (!frontCues.length) {
-      frontCues.push(`场景线索：${exCn}`);
+      frontCues.push(`语境线索：${maskWordInSentence(ex, wordEntry.word)}`);
+    }
+  } else if (ex) {
+    scene = `例句语境：${ex}`;
+    if (!frontCues.length) {
+      frontCues.push(`语境线索：${maskWordInSentence(ex, wordEntry.word)}`);
     }
   } else {
     const pos = String((wordEntry && wordEntry.pos) || '').trim();
     const meanShort = String((wordEntry && wordEntry.meaning) || '').split(/[；;，,]/)[0].trim();
+    isPromptFallback = true;
     scene = meanShort
       ? `联想建议：试着给「${meanShort}」配一个自己熟悉的生活画面，写到下方个人锚点里，记忆牢固 3 倍。`
       : '联想建议：在下方写一句属于你自己的画面、谐音或生活例子作为记忆锚点。';
@@ -486,12 +491,16 @@ export function buildAutoAnchor(wordEntry, morphBreakdown = null, group = null) 
   }
 
   const hook = hooks[0] || `拼写观察：把「${wordEntry ? wordEntry.word : ''}」按音节拆成 2–3 拍边读边记`;
+  const extraHooks = hooks.slice(1, 3);
+  const sceneParts = [...extraHooks, scene].filter(Boolean);
+  const suggestParts = [hook, ...extraHooks];
+  if (!isPromptFallback && scene) suggestParts.push(scene);
   return {
     source: mnemonic ? 'mnemonic' : embedded.length ? 'embedded' : 'auto',
     hook,
-    scene: hooks.length > 1 ? `${hooks[1]} · ${scene}` : scene,
+    scene: sceneParts.join(' · '),
     frontCue: frontCues[0],
-    suggestionText: `${hook}（${scene}）`,
+    suggestionText: suggestParts.join(' · '),
   };
 }
 

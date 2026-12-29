@@ -90,15 +90,20 @@ export class WebTTSEngine {
       utter.volume = 1.0;
 
       let settled = false;
+      let timer = null;
       const done = () => {
         if (settled) return;
         settled = true;
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
         resolve();
       };
       utter.onend = done;
       utter.onerror = done;
       // Safety fallback timeout in case mobile browser drops onend
-      setTimeout(done, Math.max(2200, Math.round((text.length * 160) / Math.max(0.5, rate))));
+      timer = setTimeout(done, Math.max(2200, Math.round((text.length * 160) / Math.max(0.5, rate))));
       try {
         window.speechSynthesis.speak(utter);
       } catch (_) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet6-vocab-pwa-v13';
+const CACHE_NAME = 'cet6-vocab-pwa-v14';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './js/diff.js',
+  './js/grammar.js',
   './js/morphology.js',
   './js/sm2.js',
   './js/tts.js',
@@ -15,6 +16,7 @@ const CORE_ASSETS = [
   './js/app.js',
   './data/cet6_full.json',
   './data/morphology_curated.json',
+  './data/grammar_cet6.json',
 ];
 
 self.addEventListener('install', (event) => {

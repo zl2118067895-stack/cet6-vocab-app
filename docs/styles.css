@@ -874,6 +874,232 @@ button {
   background: var(--accent-soft);
 }
 
+/* CET-6 Grammar Learning View */
+.grammar-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 14px;
+}
+.grammar-list-col {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.grammar-detail-col {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.grammar-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.grammar-detail-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.grammar-tldr-box {
+  width: 100%;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.grammar-box-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.3px;
+}
+.grammar-tldr-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+.grammar-formula-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ipa-fg);
+  background: var(--ipa-bg);
+  border-radius: 8px;
+  padding: 8px 10px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.grammar-points-list {
+  margin: 2px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.grammar-pitfall-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.grammar-pitfall-row {
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.48;
+  word-break: break-word;
+}
+.grammar-pitfall-wrong {
+  background: var(--forget-bg);
+  color: var(--forget-fg);
+}
+.grammar-pitfall-right {
+  background: var(--know-bg);
+  color: var(--know-fg);
+}
+.grammar-pitfall-note {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.grammar-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grammar-example-item {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.grammar-example-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.grammar-example-en {
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: var(--text-primary);
+  flex: 1;
+}
+.grammar-hl {
+  background: var(--spell-bg);
+  color: var(--spell-fg);
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.grammar-example-cn {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.grammar-example-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.grammar-inline-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.grammar-quiz-item {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.grammar-quiz-q {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.grammar-quiz-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.grammar-opt-btn {
+  background: var(--subcard-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.35;
+  transition: border-color 0.12s, background 0.12s;
+}
+.grammar-opt-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.grammar-opt-btn.correct { background: var(--know-bg); border-color: var(--know-fg); color: var(--know-fg); font-weight: 600; }
+.grammar-opt-btn.wrong { background: var(--forget-bg); border-color: var(--forget-fg); color: var(--forget-fg); }
+.grammar-quiz-explain {
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--subcard-bg);
+  color: var(--text-secondary);
+}
+.grammar-quiz-explain.ok { color: var(--know-fg); background: var(--know-bg); }
+.grammar-quiz-explain.bad { color: var(--forget-fg); background: var(--forget-bg); }
+.grammar-quiz-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.grammar-nav-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+}
+.mastered-tag {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--know-fg);
+  background: var(--know-bg);
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.flat-btn.is-mastered {
+  color: var(--know-fg);
+  border-color: var(--know-fg);
+  background: var(--know-bg);
+  font-weight: 600;
+}
+
 .form-card { gap: 10px; }
 .form-row {
   display: grid;
@@ -998,15 +1224,15 @@ button {
   .nav-btn {
     flex: 1;
     min-width: 0;
-    max-width: 76px;
+    max-width: none;
     height: 46px;
-    font-size: 11px;
+    font-size: 10.5px;
     gap: 2px;
-    padding: 3px 2px;
+    padding: 3px 1px;
   }
   .nav-btn svg {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
   }
   .main-stage {
     order: 1;
@@ -1225,6 +1451,40 @@ button {
     justify-content: flex-end;
   }
   #quiz-next-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  /* Grammar view: single clean scroll flow on mobile */
+  .grammar-layout {
+    flex: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .grammar-list-col {
+    width: 100%;
+    max-height: 220px;
+    flex-shrink: 0;
+  }
+  .grammar-detail-col {
+    flex: none;
+    overflow: visible;
+  }
+  .grammar-detail-title {
+    font-size: 17px;
+  }
+  .grammar-quiz-opts {
+    grid-template-columns: 1fr;
+  }
+  .grammar-opt-btn {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .grammar-nav-footer > button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  #gdrill-next-btn {
     width: 100%;
     min-height: 44px;
     font-size: 15px;

@@ -10,6 +10,7 @@ import {
   maskWordInSentence,
   renderSegmentsHtml,
 } from './diff.js';
+import { GrammarController, renderGrammarSentenceHtml, stripGrammarMarkers } from './grammar.js';
 import { analyzeMorphology, renderMorphologyHtml, setMorphologyData } from './morphology.js';
 import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
@@ -19,6 +20,7 @@ const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近'
 
 const store = new VocabStore();
 const tts = new WebTTSEngine();
+const grammar = new GrammarController();
 
 // Global navigation & study state
 let currentPage = 'study';
@@ -65,6 +67,19 @@ const studiedState = {
   filter: 'all',
   resetArmed: false,
   resetTimer: null,
+};
+
+const grammarState = {
+  filtered: [],
+  inlineAnswered: {}, // { `${topicId}_${qIdx}`: { chosen, ok } }
+};
+
+const gDrillState = {
+  open: false,
+  questions: [],
+  index: 0,
+  answered: false,
+  correct: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -1269,11 +1284,336 @@ function switchPage(page) {
   if (page === 'study') triggerBackgroundSync(false);
   else if (page === 'lookup') refreshLookupView();
   else if (page === 'confusable') refreshConfusableView(false, true);
+  else if (page === 'grammar') refreshGrammarView(false);
   else if (page === 'sync') {
     refreshSyncView();
     triggerBackgroundSync(false);
   }
   else if (page === 'settings') populateSettingsForm();
+}
+
+// --- 3.5. CET-6 GRAMMAR VIEW & DRILL ---
+function refreshGrammarView(scrollDetailToTop = false) {
+  const st = grammar.getStats();
+  $('grammar-stats').textContent = `已掌握 ${st.mastered} / ${st.total}`;
+  grammarState.filtered = grammar.getFilteredTopics(grammar.filter, $('grammar-search').value);
+  const q = String($('grammar-search').value || '').trim();
+  $('grammar-match-hint').textContent = q
+    ? `匹配到 ${grammarState.filtered.length} 个语法知识点`
+    : `共 ${grammarState.filtered.length} 个六级高频语法点（点击查看口诀与随堂 2 题）`;
+
+  const listEl = $('grammar-list');
+  if (!grammarState.filtered.length) {
+    listEl.innerHTML = '';
+    $('grammar-detail-card').classList.add('hidden');
+    $('grammar-empty').classList.remove('hidden');
+    return;
+  }
+
+  $('grammar-empty').classList.add('hidden');
+  $('grammar-detail-card').classList.remove('hidden');
+
+  if (!grammarState.filtered.some((t) => t.id === grammar.selectedId)) {
+    grammar.selectedId = grammarState.filtered[0].id;
+  }
+
+  listEl.innerHTML = grammarState.filtered
+    .map((t, idx) => {
+      const mastered = grammar.isMastered(t.id);
+      const active = t.id === grammar.selectedId;
+      return `
+        <div class="list-row${active ? ' active' : ''}" data-grammar-id="${escapeHtml(t.id)}">
+          <div class="list-row-top">
+            <span class="list-row-word">${idx + 1}. ${escapeHtml(t.title)}</span>
+            ${mastered ? '<span class="mastered-tag">已掌握 ✓</span>' : `<span class="mini-tag">${escapeHtml(t.badge)}</span>`}
+          </div>
+          <div class="list-row-mean">${escapeHtml(t.tldr)}</div>
+        </div>`;
+    })
+    .join('');
+
+  listEl.querySelectorAll('[data-grammar-id]').forEach((row) => {
+    row.addEventListener('click', () => {
+      grammar.selectedId = row.dataset.grammarId;
+      listEl.querySelectorAll('.list-row').forEach((r) => r.classList.remove('active'));
+      row.classList.add('active');
+      renderGrammarDetail(true);
+    });
+  });
+
+  renderGrammarDetail(scrollDetailToTop);
+}
+
+function renderGrammarDetail(scrollTop = false) {
+  const topic = grammar.topicsById.get(grammar.selectedId);
+  if (!topic) return;
+
+  const idx = grammarState.filtered.findIndex((t) => t.id === topic.id);
+  const mastered = grammar.isMastered(topic.id);
+
+  $('grammar-badge').textContent = topic.badge || '六级核心';
+  $('grammar-title').textContent = topic.title;
+  const masterBtn = $('btn-grammar-master');
+  masterBtn.textContent = mastered ? '✓ 已掌握' : '标记已掌握';
+  masterBtn.classList.toggle('is-mastered', mastered);
+
+  $('grammar-tldr').textContent = topic.tldr || '';
+  $('grammar-formula').textContent = topic.formula || '';
+  $('grammar-points').innerHTML = (topic.key_points || [])
+    .map((pt) => `<li>${escapeHtml(pt)}</li>`)
+    .join('');
+
+  if (topic.pitfall) {
+    $('grammar-pitfall-box').classList.remove('hidden');
+    $('grammar-pitfall').innerHTML = `
+      <div class="grammar-pitfall-row grammar-pitfall-wrong">❌ ${escapeHtml(topic.pitfall.wrong)}</div>
+      <div class="grammar-pitfall-row grammar-pitfall-right">✅ ${escapeHtml(topic.pitfall.right)}</div>
+      <div class="grammar-pitfall-note">避坑说明：${escapeHtml(topic.pitfall.note)}</div>
+    `;
+  } else {
+    $('grammar-pitfall-box').classList.add('hidden');
+  }
+
+  const exEl = $('grammar-examples');
+  exEl.innerHTML = (topic.examples || [])
+    .map(
+      (ex, i) => `
+      <div class="grammar-example-item">
+        <div class="grammar-example-top">
+          <div class="grammar-example-en">${i + 1}. ${renderGrammarSentenceHtml(ex.en)}</div>
+          <button class="icon-ghost-btn" data-gex-idx="${i}" title="美式朗读例句" aria-label="朗读例句">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+          </button>
+        </div>
+        <div class="grammar-example-cn">${escapeHtml(ex.cn)}</div>
+        ${ex.note ? `<div class="grammar-example-note">拆解：${escapeHtml(ex.note)}</div>` : ''}
+      </div>`
+    )
+    .join('');
+
+  exEl.querySelectorAll('[data-gex-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const ex = topic.examples[Number(btn.dataset.gexIdx)];
+      if (ex) tts.speakWord(stripGrammarMarkers(ex.en), `gex_${topic.id}`, false);
+    });
+  });
+
+  renderGrammarInlineQuiz(topic);
+
+  $('btn-grammar-prev').disabled = idx <= 0;
+  $('btn-grammar-next').disabled = idx < 0 || idx >= grammarState.filtered.length - 1;
+  $('grammar-pos-text').textContent = idx >= 0 ? `第 ${idx + 1} / ${grammarState.filtered.length} 个` : '';
+
+  const activeRow = $('grammar-list').querySelector('.list-row.active');
+  if (activeRow && typeof activeRow.scrollIntoView === 'function') {
+    activeRow.scrollIntoView({ block: 'nearest' });
+  }
+
+  if (scrollTop) {
+    $('grammar-detail-col').scrollTop = 0;
+    if (window.innerWidth <= 767) {
+      $('grammar-detail-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
+
+function updateGrammarMasteryBadgesInPlace(topicId) {
+  const st = grammar.getStats();
+  $('grammar-stats').textContent = `已掌握 ${st.mastered} / ${st.total}`;
+  const mastered = grammar.isMastered(topicId);
+  if (grammar.selectedId === topicId) {
+    const masterBtn = $('btn-grammar-master');
+    masterBtn.textContent = mastered ? '✓ 已掌握' : '标记已掌握';
+    masterBtn.classList.toggle('is-mastered', mastered);
+  }
+  const topic = grammar.topicsById.get(topicId);
+  const row = $('grammar-list').querySelector(`[data-grammar-id="${topicId}"]`);
+  if (row && topic) {
+    const oldTag = row.querySelector('.mastered-tag, .mini-tag');
+    if (oldTag) {
+      const span = document.createElement('span');
+      span.className = mastered ? 'mastered-tag' : 'mini-tag';
+      span.textContent = mastered ? '已掌握 ✓' : topic.badge;
+      oldTag.replaceWith(span);
+    }
+  }
+}
+
+function renderGrammarInlineQuiz(topic) {
+  const container = $('grammar-inline-quiz');
+  const quizzes = topic.quiz || [];
+  if (!quizzes.length) {
+    container.innerHTML = '<div class="muted-text">本知识点暂无练习题。</div>';
+    return;
+  }
+
+  const anyAnswered = quizzes.some((_, i) => Boolean(grammarState.inlineAnswered[`${topic.id}_${i}`]));
+  const allRight = quizzes.every((_, i) => {
+    const rec = grammarState.inlineAnswered[`${topic.id}_${i}`];
+    return rec && rec.ok;
+  });
+
+  const itemsHtml = quizzes
+    .map((q, qIdx) => {
+      const key = `${topic.id}_${qIdx}`;
+      const record = grammarState.inlineAnswered[key];
+      const optsHtml = (q.options || [])
+        .map((opt, oIdx) => {
+          let cls = 'grammar-opt-btn';
+          if (record) {
+            if (oIdx === q.answer) cls += ' correct';
+            else if (oIdx === record.chosen && !record.ok) cls += ' wrong';
+          }
+          const letter = String.fromCharCode(65 + oIdx);
+          return `<button class="${cls}" data-gq="${qIdx}" data-go="${oIdx}">${letter}. ${escapeHtml(opt)}</button>`;
+        })
+        .join('');
+      const explainHtml = record
+        ? `<div class="grammar-quiz-explain ${record.ok ? 'ok' : 'bad'}">${record.ok ? '回答正确！' : '再看一眼：'}${escapeHtml(q.explain)}</div>`
+        : '';
+      return `
+        <div class="grammar-quiz-item">
+          <div class="grammar-quiz-q">Q${qIdx + 1}. ${escapeHtml(q.question)}</div>
+          <div class="grammar-quiz-opts">${optsHtml}</div>
+          ${explainHtml}
+        </div>`;
+    })
+    .join('');
+
+  const footerHtml = anyAnswered
+    ? `<div class="grammar-quiz-footer">
+        <span class="subtle-text">${allRight ? '本节 2 题全部答对，已自动标记为「已掌握 ✓」' : '可直接点其他选项复盘，或点击右侧重做'}</span>
+        <button class="ghost-btn" data-gquiz-reset="1">重做本节题目</button>
+      </div>`
+    : '';
+
+  container.innerHTML = itemsHtml + footerHtml;
+
+  container.querySelectorAll('[data-gq]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const qIdx = Number(btn.dataset.gq);
+      const oIdx = Number(btn.dataset.go);
+      const q = quizzes[qIdx];
+      if (!q) return;
+      const key = `${topic.id}_${qIdx}`;
+      grammarState.inlineAnswered[key] = { chosen: oIdx, ok: oIdx === q.answer };
+
+      // Auto-mark topic mastered in place (without jumping away when on "未掌握" filter so user can read explanation)
+      const nowAllRight = quizzes.every((_, i) => {
+        const rec = grammarState.inlineAnswered[`${topic.id}_${i}`];
+        return rec && rec.ok;
+      });
+      if (nowAllRight && !grammar.isMastered(topic.id)) {
+        grammar.setMastered(topic.id, true);
+        updateGrammarMasteryBadgesInPlace(topic.id);
+      }
+      renderGrammarInlineQuiz(topic);
+    });
+  });
+
+  const resetBtn = container.querySelector('[data-gquiz-reset]');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      quizzes.forEach((_, i) => {
+        delete grammarState.inlineAnswered[`${topic.id}_${i}`];
+      });
+      renderGrammarInlineQuiz(topic);
+    });
+  }
+}
+
+function openGrammarDrill() {
+  const pool = grammarState.filtered.length ? grammarState.filtered : grammar.topics;
+  const qs = grammar.buildMixedDrillQuestions(pool, 6);
+  if (!qs.length) return;
+  tts.stop();
+  gDrillState.open = true;
+  gDrillState.questions = qs;
+  gDrillState.index = 0;
+  gDrillState.answered = false;
+  gDrillState.correct = 0;
+  $('grammar-drill-modal').classList.remove('hidden');
+  renderGrammarDrillQuestion();
+}
+
+function closeGrammarDrill() {
+  gDrillState.open = false;
+  $('grammar-drill-modal').classList.add('hidden');
+}
+
+function renderGrammarDrillQuestion() {
+  gDrillState.answered = false;
+  $('gdrill-feedback').classList.add('hidden');
+  $('gdrill-explain').classList.add('hidden');
+  $('gdrill-next-btn').classList.add('hidden');
+
+  const total = gDrillState.questions.length;
+  if (gDrillState.index >= total) {
+    const acc = total ? Math.round((gDrillState.correct / total) * 100) : 0;
+    $('gdrill-progress-fill').style.width = '100%';
+    $('gdrill-counter').textContent = '小测完成';
+    $('gdrill-badge').textContent = '语法总结';
+    $('gdrill-topic-name').textContent = '';
+    $('gdrill-prompt').textContent = `本次语法综合小测完成：${gDrillState.correct} / ${total} 正确（正确率 ${acc}%）`;
+    $('gdrill-options').innerHTML = `<button class="flat-btn" id="gdrill-retry">再来一轮（随机 ${total} 题）</button>`;
+    $('gdrill-retry').addEventListener('click', openGrammarDrill);
+    $('gdrill-next-btn').textContent = '完成并返回';
+    $('gdrill-next-btn').classList.remove('hidden');
+    return;
+  }
+
+  const q = gDrillState.questions[gDrillState.index];
+  $('gdrill-progress-fill').style.width = `${Math.round((gDrillState.index / total) * 100)}%`;
+  $('gdrill-counter').textContent = `第 ${gDrillState.index + 1} / ${total} 题 · 正确 ${gDrillState.correct}`;
+  $('gdrill-badge').textContent = q.badge || '六级语法';
+  $('gdrill-topic-name').textContent = q.topicTitle || '';
+  $('gdrill-prompt').textContent = q.question;
+
+  const optEl = $('gdrill-options');
+  optEl.innerHTML = q.options
+    .map((opt, i) => `<button class="quiz-opt-btn" data-gd-opt="${i}">${i + 1}. &nbsp;${escapeHtml(opt)}</button>`)
+    .join('');
+  optEl.querySelectorAll('[data-gd-opt]').forEach((btn) => {
+    btn.addEventListener('click', () => submitGrammarDrillChoice(Number(btn.dataset.gdOpt)));
+  });
+}
+
+function submitGrammarDrillChoice(idx) {
+  if (gDrillState.answered || gDrillState.index >= gDrillState.questions.length) return;
+  const q = gDrillState.questions[gDrillState.index];
+  if (idx < 0 || idx >= q.options.length) return;
+
+  gDrillState.answered = true;
+  const ok = idx === q.answer;
+  if (ok) gDrillState.correct += 1;
+
+  $('gdrill-options').querySelectorAll('.quiz-opt-btn').forEach((btn, i) => {
+    if (i === q.answer) btn.classList.add('correct');
+    else if (i === idx && !ok) btn.classList.add('wrong');
+  });
+
+  const fb = $('gdrill-feedback');
+  fb.classList.remove('hidden', 'ok', 'bad');
+  fb.classList.add(ok ? 'ok' : 'bad');
+  fb.textContent = ok ? '回答正确！' : `选错了 · 正确答案：${q.options[q.answer]}`;
+
+  $('gdrill-explain').textContent = `解析：${q.explain}`;
+  $('gdrill-explain').classList.remove('hidden');
+
+  const isLast = gDrillState.index === gDrillState.questions.length - 1;
+  $('gdrill-next-btn').textContent = isLast ? '查看结果 (Space)' : '下一题 (Space)';
+  $('gdrill-next-btn').classList.remove('hidden');
+}
+
+function nextGrammarDrillQuestion() {
+  if (gDrillState.index >= gDrillState.questions.length) {
+    closeGrammarDrill();
+    return;
+  }
+  gDrillState.index += 1;
+  renderGrammarDrillQuestion();
 }
 
 // --- Wire DOM Events & Keyboard Shortcuts ---
@@ -1364,6 +1704,42 @@ function wireEvents() {
   $('btn-conf-single-audio').addEventListener('click', () => {
     if (confState.selectedGroup) openQuiz([confState.selectedGroup], 'audio');
   });
+
+  // Grammar view & mixed drill controls
+  document.querySelectorAll('#grammar-filter-pills .filter-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('#grammar-filter-pills .filter-pill').forEach((p) => p.classList.remove('selected'));
+      pill.classList.add('selected');
+      grammar.filter = pill.dataset.gfilter;
+      refreshGrammarView(true);
+    });
+  });
+  $('grammar-search').addEventListener('input', () => refreshGrammarView(false));
+  $('btn-grammar-master').addEventListener('click', () => {
+    if (!grammar.selectedId) return;
+    grammar.toggleMastered(grammar.selectedId);
+    updateGrammarMasteryBadgesInPlace(grammar.selectedId);
+  });
+  $('btn-grammar-prev').addEventListener('click', () => {
+    const idx = grammarState.filtered.findIndex((t) => t.id === grammar.selectedId);
+    if (idx > 0) {
+      grammar.selectedId = grammarState.filtered[idx - 1].id;
+      refreshGrammarView(true);
+    }
+  });
+  $('btn-grammar-next').addEventListener('click', () => {
+    const idx = grammarState.filtered.findIndex((t) => t.id === grammar.selectedId);
+    if (idx >= 0 && idx < grammarState.filtered.length - 1) {
+      grammar.selectedId = grammarState.filtered[idx + 1].id;
+      refreshGrammarView(true);
+    }
+  });
+  $('btn-grammar-drill').addEventListener('click', openGrammarDrill);
+  $('gdrill-close').addEventListener('click', closeGrammarDrill);
+  $('grammar-drill-modal').addEventListener('click', (e) => {
+    if (e.target === $('grammar-drill-modal')) closeGrammarDrill();
+  });
+  $('gdrill-next-btn').addEventListener('click', nextGrammarDrillQuestion);
 
   // Quiz modal controls
   $('quiz-close').addEventListener('click', closeQuiz);
@@ -1463,14 +1839,16 @@ function wireEvents() {
   });
 
   $('btn-export-backup').addEventListener('click', () => {
-    const blob = new Blob([store.exportBackupJson()], { type: 'application/json' });
+    const baseObj = JSON.parse(store.exportBackupJson());
+    baseObj.grammar_mastered = grammar.getMasteredIds();
+    const blob = new Blob([JSON.stringify(baseObj, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `cet6_progress_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    $('sync-status-msg').textContent = '已导出本地学习进度 JSON 文件。';
+    $('sync-status-msg').textContent = '已导出本地单词与语法进度 JSON 文件。';
   });
   $('input-import-backup').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
@@ -1478,7 +1856,15 @@ function wireEvents() {
     try {
       const text = await file.text();
       const merged = store.importBackupJson(text);
-      $('sync-status-msg').textContent = `已导入并合并 ${merged} 条较新学习进度。`;
+      let gMerged = 0;
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && Array.isArray(parsed.grammar_mastered)) {
+          gMerged = grammar.importMasteredIds(parsed.grammar_mastered);
+        }
+      } catch (_) {}
+      const gPart = gMerged > 0 ? `，语法已掌握 +${gMerged} 项` : '';
+      $('sync-status-msg').textContent = `已导入并合并 ${merged} 条较新单词进度${gPart}。`;
       refreshSyncView();
       reconcileStudyQueueAfterPull();
     } catch (err) {
@@ -1517,6 +1903,8 @@ function wireEvents() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       if (quizState.open) closeQuiz();
+      if (studiedState.open) closeStudiedModal();
+      if (gDrillState.open) closeGrammarDrill();
       switchPage('lookup');
       $('lookup-input').focus();
       $('lookup-input').select();
@@ -1528,6 +1916,19 @@ function wireEvents() {
 
     if (studiedState.open) {
       if (e.key === 'Escape') closeStudiedModal();
+      return;
+    }
+
+    if (gDrillState.open) {
+      if (e.key === 'Escape') { closeGrammarDrill(); return; }
+      if (['1', '2', '3', '4'].includes(e.key) && !gDrillState.answered) {
+        submitGrammarDrillChoice(Number(e.key) - 1);
+        return;
+      }
+      if ((e.key === ' ' || e.key === 'Enter') && (gDrillState.answered || gDrillState.index >= gDrillState.questions.length)) {
+        e.preventDefault();
+        nextGrammarDrillQuestion();
+      }
       return;
     }
 
@@ -1605,14 +2006,20 @@ async function init() {
   wireEvents();
 
   try {
-    const [vocabResp, morphResp] = await Promise.all([
+    const [vocabResp, morphResp, grammarResp] = await Promise.all([
       fetch('./data/cet6_full.json'),
       fetch('./data/morphology_curated.json'),
+      fetch('./data/grammar_cet6.json').catch(() => null),
     ]);
     if (!vocabResp.ok) throw new Error(`词库加载失败 (HTTP ${vocabResp.status})`);
-    const [vocabData, morphData] = await Promise.all([vocabResp.json(), morphResp.json()]);
+    const [vocabData, morphData, grammarData] = await Promise.all([
+      vocabResp.json(),
+      morphResp.json(),
+      grammarResp && grammarResp.ok ? grammarResp.json() : Promise.resolve({ categories: [], topics: [] }),
+    ]);
     setMorphologyData(morphData);
     store.loadDataset(vocabData);
+    grammar.loadDataset(grammarData);
 
     reloadStudyQueue(false);
     refreshSyncView();

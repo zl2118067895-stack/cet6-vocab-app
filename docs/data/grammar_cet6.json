@@ -1,0 +1,814 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    { "id": "all", "label": "全部" },
+    { "id": "clause", "label": "从句拆解" },
+    { "id": "verb", "label": "动词与非谓语" },
+    { "id": "structure", "label": "特殊句式" },
+    { "id": "writing", "label": "写作翻译" }
+  ],
+  "topics": [
+    {
+      "id": "g_relative_clause",
+      "category": "clause",
+      "title": "定语从句：给名词贴「标签」",
+      "badge": "阅读必考",
+      "tldr": "把一整句话挂在名词后面，专门说明「是哪一个」或「什么样的」，翻译时常放到名词前面加「……的」。",
+      "formula": "先行词（名词） + 关系词（which / who / that / whose / where） + 缺成分的句子",
+      "key_points": [
+        "指人用 who / that，指物用 which / that，表「……的」用 whose。",
+        "有逗号隔开叫「非限制性定语从句」：绝不能用 that，只能用 which / who，且 which 还能指代前面一整件事。",
+        "「介词 + which / whom」很常见：介词提前后，后面指物只能用 which，指人只能用 whom（不能用 that / who）。"
+      ],
+      "pitfall": {
+        "wrong": "He passed CET-6, that surprised everyone.",
+        "right": "He passed CET-6, which surprised everyone.",
+        "note": "逗号后面的非限制性定语从句，永远不能用 that，指代前面整件事要用 which。"
+      },
+      "examples": [
+        {
+          "en": "The strategy [[which the team adopted]] significantly reduced energy waste.",
+          "cn": "团队采用的那项策略大幅减少了能源浪费。",
+          "note": "which 在从句中作 adopted 的宾语，修饰 strategy。"
+        },
+        {
+          "en": "This is the platform [[on which]] thousands of students share study notes.",
+          "cn": "这就是成千上万学生分享学习笔记的平台。",
+          "note": "on which = where，来自 share notes on the platform。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "She failed to catch the early train, ______ made her miss the opening ceremony.",
+          "options": ["that", "which", "what", "who"],
+          "answer": 1,
+          "explain": "逗号后指代「没赶上早班车」这整件事，非限制性定语从句只能用 which，不能用 that。"
+        },
+        {
+          "question": "The professor ______ lecture we attended yesterday is a famous economist.",
+          "options": ["who", "which", "whose", "whom"],
+          "answer": 2,
+          "explain": "lecture 前需要表示所属关系「教授的讲座」，因此填 whose。"
+        }
+      ]
+    },
+    {
+      "id": "g_noun_clause",
+      "category": "clause",
+      "title": "名词性从句：把句子打包成「名词」",
+      "badge": "阅读高频",
+      "tldr": "把一整句话当成一个「大名词」塞进主语、宾语或表语位置；连接词用陈述语序（主语在前，动词在后）。",
+      "formula": "that（无词义）/ whether（是否）/ what（……的东西） + 主语 + 谓语",
+      "key_points": [
+        "what = the thing that：what 本身在从句中充当主语或宾语，前面不能再有多余先行词。",
+        "that 引导名词性从句时本身不翻译、不充当任何成分；作主语放句首时 that 绝对不能省。",
+        "表「是否」：放句首作主语、接在介词后或紧跟 or not 时，必须用 whether，不能用 if。"
+      ],
+      "pitfall": {
+        "wrong": "If we will hold the conference outdoors depends on the weather.",
+        "right": "Whether we will hold the conference outdoors depends on the weather.",
+        "note": "放句首作主语表「是否」时只能用 Whether，不能用 If。"
+      },
+      "examples": [
+        {
+          "en": "[[What matters most]] in exam preparation is consistent daily practice.",
+          "cn": "备考中最重要的是每天坚持练习。",
+          "note": "What matters most 整块作主语，what 相当于 the thing that。"
+        },
+        {
+          "en": "Scientists are debating [[whether]] artificial intelligence will reshape education.",
+          "cn": "科学家们正在争论人工智能是否会重塑教育。",
+          "note": "whether 引导宾语从句，保持正常陈述语序。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "______ surprised the researchers was that the simplest method worked best.",
+          "options": ["That", "What", "Which", "Whether"],
+          "answer": 1,
+          "explain": "从句中动词 surprised 缺少主语，表示「令研究者惊讶的事情」，必须用 What。"
+        },
+        {
+          "question": "Everything depends on ______ we can finish the data analysis before Friday.",
+          "options": ["if", "that", "whether", "what"],
+          "answer": 2,
+          "explain": "介词 on 后面表「是否」只能用 whether，不能用 if；从句不缺成分也不用 what。"
+        }
+      ]
+    },
+    {
+      "id": "g_appositive_vs_relative",
+      "category": "clause",
+      "title": "同位语从句 vs 定语从句：1 秒辨别 that",
+      "badge": "易混专攻",
+      "tldr": "看 that 后面的句子完不完整：句子已经完整不缺词 = 同位语从句（解释内容）；缺主语或宾语 = 定语从句（修饰限定）。",
+      "formula": "抽象名词（fact / news / belief / evidence） + that + 完整句子（同位语）",
+      "key_points": [
+        "同位语从句常跟在 fact、news、idea、belief、evidence、doubt 等抽象名词后面，把名词的具体内容展开说清楚。",
+        "定语从句里的 that 可以换成 which（指物），而且作宾语时常省略；同位语从句里的 that 绝不能换成 which，也不能省。",
+        "快速检测法：把「抽象名词 = that 后的句子」画等号，能画等号就是同位语从句。"
+      ],
+      "pitfall": {
+        "wrong": "There is clear evidence which regular sleep improves memory.",
+        "right": "There is clear evidence that regular sleep improves memory.",
+        "note": "regular sleep improves memory 主谓宾齐全，是在解释 evidence 的具体内容，属同位语从句，必须用 that。"
+      },
+      "examples": [
+        {
+          "en": "We cannot ignore the fact [[that climate change affects global food supply]].",
+          "cn": "我们不能忽视气候变化影响全球粮食供应这一事实。",
+          "note": "that 后主谓宾完整，解释 fact 的内容 → 同位语从句。"
+        },
+        {
+          "en": "We checked the fact [[that the report mentioned]] on page three.",
+          "cn": "我们核实了报告第三页提到的那个事实。",
+          "note": "mentioned 后缺宾语，that 指代 fact → 定语从句。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "There is growing belief ______ remote work boosts employee satisfaction.",
+          "options": ["which", "that", "what", "where"],
+          "answer": 1,
+          "explain": "remote work boosts employee satisfaction 成分完整，解释 belief 的内容，用 that 引导同位语从句。"
+        },
+        {
+          "question": "以下哪一句是「同位语从句」？",
+          "options": [
+            "The news that he told me yesterday is true.",
+            "The news that our team won the prize excited everyone.",
+            "The book that lies on the desk is mine.",
+            "The plan that we discussed needs revision."
+          ],
+          "answer": 1,
+          "explain": "B 项 our team won the prize 成分完整，具体解释 news 的内容，因此是同位语从句；其余三项从句均缺宾语或主语。"
+        }
+      ]
+    },
+    {
+      "id": "g_adverbial_clause",
+      "category": "clause",
+      "title": "状语从句：理清时间、因果、转折与条件",
+      "badge": "阅读定位",
+      "tldr": "状语从句就是主句的「背景说明」，看懂开头连词就能秒懂整句逻辑关系（转折后往往是六级阅读答案区）。",
+      "formula": "逻辑连词（although / while / unless / provided that / so that） + 完整句子",
+      "key_points": [
+        "让步/转折高频词：although / though / even if / while（放句首常译作「尽管」）。记住中文说「虽然……但是……」，英文绝不能把 although 和 but 写在同一句！",
+        "条件高频词：unless（除非 = if not）、as long as（只要）、provided / providing that（假如）、in case（以防）。",
+        "时间条件状语从句遵循「主将从现」：主句用 will，从句用一般现在时表将来。"
+      ],
+      "pitfall": {
+        "wrong": "Although the task was challenging, but we completed it ahead of schedule.",
+        "right": "Although the task was challenging, we completed it ahead of schedule.",
+        "note": "英文里 although 和 but 二选一，绝不能同时出现（because 和 so 同理）。"
+      },
+      "examples": [
+        {
+          "en": "[[While]] online courses offer great flexibility, they require strong self-discipline.",
+          "cn": "尽管网课提供了很大灵活性，但它们需要很强的自律。",
+          "note": "While 放句首常表让步「尽管」，是六级阅读高频考点。"
+        },
+        {
+          "en": "You will not improve your listening [[unless]] you practice with real audio every day.",
+          "cn": "除非你每天用真题音频练习，否则听力不会提高。",
+          "note": "unless = if ... not，从句用一般现在时 practice 表将来。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "______ modern medicine has advanced rapidly, some rare diseases remain hard to cure.",
+          "options": ["Because", "While", "Unless", "So that"],
+          "answer": 1,
+          "explain": "前后语义转折（进步很快 vs 仍难治愈），句首用 While 表「尽管」。"
+        },
+        {
+          "question": "We will launch the new product next month provided that the final test ______ smoothly.",
+          "options": ["will go", "went", "goes", "has gone"],
+          "answer": 2,
+          "explain": "provided that 引导条件状语从句，遵循「主将从现」，填一般现在时 goes。"
+        }
+      ]
+    },
+    {
+      "id": "g_nonfinite_verbs",
+      "category": "verb",
+      "title": "非谓语三兄弟：to do / doing / done",
+      "badge": "六级核心",
+      "tldr": "一个简单句只能有 1 个真正的谓语动词；多出来的动词必须「变形」：to do 表目的/将来，doing 表主动/进行，done 表被动/完成。",
+      "formula": "先找主句唯一谓语 → 其余动词看与逻辑主语关系：目的用 to do｜主动用 doing｜被动用 done",
+      "key_points": [
+        "to do（不定式）：表示「为了去做」或「尚未发生」的动作，例如 To save time, we took the subway.",
+        "doing（现在分词/动名词）：逻辑主语「主动发出」这个动作，或动作正在进行。",
+        "done（过去分词）：逻辑主语「被动承受」这个动作，或动作已经完成（常考 Compared with..., Faced with..., Located in...）。"
+      ],
+      "pitfall": {
+        "wrong": "Comparing with last year, our export volume rose by 15%.",
+        "right": "Compared with last year, our export volume rose by 15%.",
+        "note": "主语 export volume 是「被拿来与去年比较」，表被动必须用 Compared with。"
+      },
+      "examples": [
+        {
+          "en": "[[Faced with]] rising living costs, many graduates choose to work in second-tier cities.",
+          "cn": "面对不断上涨的生活成本，许多毕业生选择去二线城市工作。",
+          "note": "be faced with 去掉 be，保留 done 形式作状语。"
+        },
+        {
+          "en": "The committee held an urgent meeting [[to address]] the budget shortage.",
+          "cn": "委员会召开紧急会议以解决预算短缺问题。",
+          "note": "held 是唯一谓语动词，to address 表目的。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "______ from the top of the tower, the entire campus looks like a green park.",
+          "options": ["Seeing", "Seen", "To see", "Saw"],
+          "answer": 1,
+          "explain": "主语 the entire campus 是「被看」，逻辑被动关系，选过去分词 Seen。"
+        },
+        {
+          "question": "The new policy aims to encourage companies ______ more in renewable energy.",
+          "options": ["investing", "invested", "to invest", "invest"],
+          "answer": 2,
+          "explain": "固定结构 encourage sb. to do sth.，不定式表将来要去做的动作。"
+        }
+      ]
+    },
+    {
+      "id": "g_absolute_construction",
+      "category": "verb",
+      "title": "独立主格 & with 复合结构",
+      "badge": "写作加分",
+      "tldr": "当分词动作的「发出者」和主句主语不是同一个人/物时，给它自带一个小主语（或前面加 with），用来优雅补充伴随画面。",
+      "formula": "(With +) 名词/代词 + doing（主动）/ done（被动）/ to do（将要）/ 介词短语",
+      "key_points": [
+        "最容易上手的是 with 结构：with + 名词 + doing（主动）/ done（被动）/ to do（还没做）。",
+        "不加 with 的纯独立主格也很常见：Weather permitting（天气允许的话）、All things considered（综合考虑）。",
+        "翻译汉译英时特别好用：遇到「随着……发展」，写 With the rapid development of... 或 With technology advancing rapidly, ... 瞬间拉高档次。"
+      ],
+      "pitfall": {
+        "wrong": "With all the homework finishing, he finally went out to play.",
+        "right": "With all the homework finished, he finally went out to play.",
+        "note": "homework 是「被完成」的，被动+完成关系，必须用过去分词 finished。"
+      },
+      "examples": [
+        {
+          "en": "[[With smartphones becoming]] more affordable, mobile payments have spread everywhere.",
+          "cn": "随着智能手机变得更加实惠，移动支付已经普及到各处。",
+          "note": "smartphones 主动变得实惠 → with + 名词 + doing。"
+        },
+        {
+          "en": "[[Time permitting]], we will visit the history museum after the lecture.",
+          "cn": "如果时间允许，讲座后我们将参观历史博物馆。",
+          "note": "Time permitting 相当于 If time permits，简洁地道。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "With so many problems ______, the manager had to work overtime.",
+          "options": ["solving", "solved", "to solve", "solve"],
+          "answer": 2,
+          "explain": "经理不得不加班说明问题「还有待解决（尚未发生）」，with + 宾语 + to do 表将来要做的事。"
+        },
+        {
+          "question": "The test ______, the students breathed a sigh of relief.",
+          "options": ["finished", "finishing", "to finish", "was finished"],
+          "answer": 0,
+          "explain": "两句间没有连词，不能用谓语 was finished；test 被完成，用独立主格 The test finished。"
+        }
+      ]
+    },
+    {
+      "id": "g_subjunctive_mood",
+      "category": "verb",
+      "title": "虚拟语气：假想时动词「往过去退一步」",
+      "badge": "六级高频",
+      "tldr": "说的是「与事实相反的假设」或「建议要求」，核心口诀就一句：时间往过去退一格；建议命令后面省 should 直接用动词原形。",
+      "formula": "与现在相反：if + did/were, would do｜与过去相反：if + had done, would have done",
+      "key_points": [
+        "与现在事实相反：从句用过去式（be 统一用 were），主句用 would / could + 动词原形。",
+        "与过去事实相反（后悔）：从句用 had done，主句用 would / could + have done。",
+        "建议/要求/命令（suggest, insist, recommend, demand, essential, vital）：后面 that 从句统一用 (should) + 动词原形，千万别加 -s 或过去式！"
+      ],
+      "pitfall": {
+        "wrong": "The doctor suggested that he takes the medicine twice a day.",
+        "right": "The doctor suggested that he (should) take the medicine twice a day.",
+        "note": "suggest 表「建议」时，that 从句用 (should) + 动词原形 take，不能用三单 takes。"
+      },
+      "examples": [
+        {
+          "en": "If I [[had prepared]] earlier, I [[would have passed]] the exam easily.",
+          "cn": "如果我早点准备，我本来可以轻松通过考试的。",
+          "note": "与过去事实相反：had done + would have done。"
+        },
+        {
+          "en": "It is vital that every citizen [[protect]] the local environment.",
+          "cn": "每位公民保护当地环境是至关重要的。",
+          "note": "It is vital/essential/necessary that... 从句用 (should) + 动词原形。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "If they ______ the warning seriously yesterday, the accident would not have happened.",
+          "options": ["took", "had taken", "would take", "take"],
+          "answer": 1,
+          "explain": "yesterday 且主句是 would not have happened，说明与过去事实相反，从句必须用 had taken。"
+        },
+        {
+          "question": "The committee recommended that the new rule ______ into effect immediately.",
+          "options": ["puts", "be put", "was put", "is put"],
+          "answer": 1,
+          "explain": "recommend 表建议，从句用 (should) + 动词原形；规则是「被实施」，所以用 (should) be put。"
+        }
+      ]
+    },
+    {
+      "id": "g_modal_have_done",
+      "category": "verb",
+      "title": "情态动词 + have done：对过去的推测与遗憾",
+      "badge": "听力/阅读",
+      "tldr": "情态动词后面接 have done，专门用来聊「已经过去的事」：不是猜测过去发生了什么，就是吐槽「本该做/本不必做」。",
+      "formula": "must have done（一定做过）｜can't have done（不可能）｜should have done（本该做却没做）",
+      "key_points": [
+        "表推测：must have done（肯定做过）、may/might have done（可能做过）、can't/couldn't have done（绝对不可能做过）。",
+        "表遗憾/责备：should / ought to have done（本该做却没做）、shouldn't have done（本不该做却做了）。",
+        "表多余：needn't have done（本来没必要做，但实际上已经做了）。"
+      ],
+      "pitfall": {
+        "wrong": "He mustn't have left the office; his computer is still on.",
+        "right": "He can't have left the office; his computer is still on.",
+        "note": "mustn't 只表「禁止」，不表推测！否定推测「不可能做过」必须用 can't / couldn't have done。"
+      },
+      "examples": [
+        {
+          "en": "The ground is completely wet; it [[must have rained]] heavily last night.",
+          "cn": "地面全湿了，昨晚肯定下过大雨。",
+          "note": "根据现在证据肯定推测过去 → must have done。"
+        },
+        {
+          "en": "You [[should have backed up]] your thesis before updating the system.",
+          "cn": "你在升级系统前本该备份论文的（但没备份）。",
+          "note": "should have done 表对过去的懊悔或责备。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "I bought an umbrella, but it didn't rain at all. I ______ it.",
+          "options": ["mustn't have bought", "needn't have bought", "can't have bought", "should have bought"],
+          "answer": 1,
+          "explain": "买了伞结果没下雨，表示「本来没必要买却买了」，用 needn't have done。"
+        },
+        {
+          "question": "She speaks fluent French; she ______ in Paris for several years.",
+          "options": ["must have lived", "should have lived", "needn't have lived", "can't have lived"],
+          "answer": 0,
+          "explain": "法语流利是对过去经历的肯定推测，用 must have lived。"
+        }
+      ]
+    },
+    {
+      "id": "g_perfect_tenses",
+      "category": "verb",
+      "title": "完成时核心：现在完成 vs 过去完成",
+      "badge": "翻译必考",
+      "tldr": "现在完成时（have done）= 过去的事一直影响到「现在」；过去完成时（had done）= 站在过去的某个时间点往回看，即「过去的过去」。",
+      "formula": "since / in the past decade → have done｜by the time + 过去式 → had done",
+      "key_points": [
+        "看到 in the past/last few years、so far、since + 过去时间，中文翻译出现「近年来已经……」，首选现在完成时 have/has done。",
+        "看到 by + 过去时间（by 2020）或 by the time + 过去式，表示在那个过去时间之前早已完成，必须用过去完成时 had done。",
+        "一般过去时（did）只管过去某个具体时间点（yesterday / in 2018），与现在无关，别和现在完成时混用。"
+      ],
+      "pitfall": {
+        "wrong": "In the past ten years, China built the world's largest high-speed rail network.",
+        "right": "In the past ten years, China has built the world's largest high-speed rail network.",
+        "note": "in the past/last + 一段时间，强调从过去持续到现在的成果，用现在完成时 has built。"
+      },
+      "examples": [
+        {
+          "en": "In recent decades, green energy [[has played]] an increasingly vital role.",
+          "cn": "近几十年来，绿色能源发挥了越来越重要的作用。",
+          "note": "六级汉译英最经典开篇句式：In recent decades + has/have done。"
+        },
+        {
+          "en": "By the time we arrived at the station, the train [[had already departed]].",
+          "cn": "等我们到达车站时，火车已经开走了。",
+          "note": "发车发生在到达（过去式 arrived）之前 → 过去的过去用 had departed。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Over the past five years, the city ______ more than thirty new community libraries.",
+          "options": ["opens", "opened", "has opened", "had opened"],
+          "answer": 2,
+          "explain": "Over the past five years（过去五年来至今）是现在完成时的标志信号，选 has opened。"
+        },
+        {
+          "question": "By the end of last semester, she ______ all the core CET-6 vocabulary.",
+          "options": ["mastered", "has mastered", "had mastered", "would master"],
+          "answer": 2,
+          "explain": "By the end of last semester（到上学期末为止）属于「过去的过去」，选 had mastered。"
+        }
+      ]
+    },
+    {
+      "id": "g_passive_voice",
+      "category": "verb",
+      "title": "被动语态 & 主动表被动高频词",
+      "badge": "翻译高频",
+      "tldr": "中文常说「问题解决了 / 书卖得很好」（无主句或暗含被动），翻成英文时要分清：普通动作要写 be + done，表示物品属性则主动表被动。",
+      "formula": "普通被动：be + done｜属性特征：sell / read / wash / prove + 副词（主动表被动）",
+      "key_points": [
+        "中文无主句（「人们普遍认为……」「据报道……」）：英文爱用被动 It is widely believed that... / It is reported that...。",
+        "主动表被动高频词：sell well（畅销）、prove effective（证明有效）、be worth doing（值得做）、need/require doing（需要被做）。",
+        "不及物动词没有被动语态！最容易写错的三个：happen / take place / occur（绝不能写 was happened!）。"
+      ],
+      "pitfall": {
+        "wrong": "Great changes have been taken place in rural areas.",
+        "right": "Great changes have taken place in rural areas.",
+        "note": "take place / happen / occur 都是不及物动词，永远不能用被动语态！"
+      },
+      "examples": [
+        {
+          "en": "This textbook [[sells well]] because its explanations are clear and concise.",
+          "cn": "这本教材很畅销，因为它的讲解清晰简洁。",
+          "note": "描述书本本身的畅销属性，用主动 sells well。"
+        },
+        {
+          "en": "The proposal [[is well worth considering]] before we make a final decision.",
+          "cn": "在我们做最终决定前，这个提议非常值得考虑。",
+          "note": "be worth doing 固定主动形式表达「值得被做」。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "The new teaching method ______ very effective in improving students' writing.",
+          "options": ["was proving", "proved", "is proved by", "has been happened"],
+          "answer": 1,
+          "explain": "prove 作系动词意为「结果证明是……」时用主动形式 proved + 形容词，不能用被动或进行时。"
+        },
+        {
+          "question": "Remarkable progress ______ in protecting endangered wildlife over the last decade.",
+          "options": ["has been made", "has been happened", "was took place", "has made"],
+          "answer": 0,
+          "explain": "make progress 的宾语 progress 提到主语位置，需要现在完成被动语态 has been made。"
+        }
+      ]
+    },
+    {
+      "id": "g_inversion",
+      "category": "structure",
+      "title": "倒装句：否定词 / Only 放句首怎么变",
+      "badge": "写作亮点",
+      "tldr": "把「否定词」或「Only + 状语」提到句首强调时，后面的主句要像变一般疑问句一样，把助动词/情态动词/be 动词提到主语前面。",
+      "formula": "否定词（Never / Not only / Hardly / Seldom）或 Only+状语 + 助动词/情态动词 + 主语 + 动词",
+      "key_points": [
+        "Not only ... but also ... 放句首时：「前倒后不倒」——Not only 后面倒装，but also 后面正常语序。",
+        "Only 放句首必须后面紧跟「状语」（如 Only in this way / Only when...）才倒装；如果是 Only Tom knows（修饰主语），千万别倒装！",
+        "写作万能收尾句：Only in this way can we...（只有通过这种方式，我们才能……），稳拿高分句式。"
+      ],
+      "pitfall": {
+        "wrong": "Only in this way we can solve the traffic congestion.",
+        "right": "Only in this way can we solve the traffic congestion.",
+        "note": "Only + 方式状语放句首，必须把情态动词 can 提到主语 we 前面。"
+      },
+      "examples": [
+        {
+          "en": "[[Not only does]] regular exercise strengthen the body, but it also relieves stress.",
+          "cn": "规律运动不仅强身健体，还能缓解压力。",
+          "note": "Not only 放句首，借用助动词 does 提前，动词恢复原形 strengthen。"
+        },
+        {
+          "en": "[[Seldom have]] I seen such a well-organized presentation.",
+          "cn": "我很少见到组织得如此井井有条的演讲。",
+          "note": "否定副词 Seldom 放句首，把完成时助动词 have 提到主语 I 前面。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Only when he lost his health ______ the importance of regular rest.",
+          "options": ["he realized", "did he realize", "he did realize", "realized he"],
+          "answer": 1,
+          "explain": "Only + 时间状语从句放句首，主句要部分倒装，过去时借用 did 提前，realize 还原。"
+        },
+        {
+          "question": "Not only ______ great patience, but she also shows remarkable creativity.",
+          "options": ["she has", "had she", "does she have", "she does have"],
+          "answer": 2,
+          "explain": "Not only 放句首需部分倒装，且后半句为一般现在时 shows，实义动词 have 借用 does 提前构成 does she have。"
+        }
+      ]
+    },
+    {
+      "id": "g_emphasis",
+      "category": "structure",
+      "title": "强调句：It is ... that ... 一秒验证法",
+      "badge": "阅读/写作",
+      "tldr": "想重点突出句子的某一部分，就用 It is/was ... that ... 把它框起来；判断是不是强调句只需一招：把 It is 和 that 删掉，剩下还能拼成完整句子！",
+      "formula": "It is / was + 被强调部分（主/宾/状） + that（人可用 who） + 句子其余部分",
+      "key_points": [
+        "无论被强调的是时间、地点还是原因，连接词都用 that（千万别误用 when / where / because！）。",
+        "「直到……才……」强调句型：It was not until ... that ...（因为 not until 放进了强调结构里，后面的 that 从句不需要倒装）。",
+        "写作想强调原因或主体时，用 It is A rather than B that ...（正是 A 而不是 B……）非常出彩。"
+      ],
+      "pitfall": {
+        "wrong": "It was in the library where I found that rare dictionary.",
+        "right": "It was in the library that I found that rare dictionary.",
+        "note": "删去 It was 和 that 后变成 I found that rare dictionary in the library（完整句子），所以是强调句，必须用 that，不能用 where！"
+      },
+      "examples": [
+        {
+          "en": "[[It is]] consistent effort rather than sheer talent [[that]] leads to long-term success.",
+          "cn": "正是持续的努力而非纯粹的天赋带来了长久的成功。",
+          "note": "删去 It is ... that 后句子完整，强调主语 consistent effort rather than sheer talent。"
+        },
+        {
+          "en": "[[It was not until]] midnight [[that]] the rescue team reached the village.",
+          "cn": "直到午夜救援队才到达村庄。",
+          "note": "not until 强调句，that 后保持正常陈述语序。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "It was at the campus job fair ______ I first met my current mentor.",
+          "options": ["where", "when", "that", "which"],
+          "answer": 2,
+          "explain": "删去 It was 和连接词后可还原为 I first met my current mentor at the campus job fair，这是强调句，固定用 that。"
+        },
+        {
+          "question": "It was not until she read the email twice ______ she realized the good news.",
+          "options": ["when", "that", "did", "what"],
+          "answer": 1,
+          "explain": "It was not until ... that ... 是固定强调结构，后半句用 that 连接且不倒装。"
+        }
+      ]
+    },
+    {
+      "id": "g_comparison_multiples",
+      "category": "structure",
+      "title": "比较级与倍数表达：翻译写作提分模板",
+      "badge": "翻译高频",
+      "tldr": "记住两个黄金规律：「越……越……」前后都用 the + 比较级；表达「几倍」时，倍数词永远摆在最前面。",
+      "formula": "The + 比较级..., the + 比较级...｜倍数（twice / three times） + as + 原级 + as",
+      "key_points": [
+        "「越……越……」：The more you read, the faster you understand.（前半句是条件，常用一般现在时）。",
+        "倍数表达最稳写法（防出错）：A is + 倍数 + as + 形容词原级 + as B（A 是 B 的几倍……），或 倍数 + the size/length/number of B。",
+        "形容词最高级也能表「再……不过了」：cannot be too + 形容词（无论怎么……都不为过，如 We cannot emphasize its value too much）。"
+      ],
+      "pitfall": {
+        "wrong": "This new stadium is as three times large as the old one.",
+        "right": "This new stadium is three times as large as the old one.",
+        "note": "倍数词（twice / three times）必须放在第一个 as 的前面，不能塞进 as...as 中间。"
+      },
+      "examples": [
+        {
+          "en": "[[The more]] closely we cooperate, [[the higher]] efficiency we will achieve.",
+          "cn": "我们合作越紧密，实现的效率就越高。",
+          "note": "the + 比较级，the + 比较级，写作议论文万能句式。"
+        },
+        {
+          "en": "The city's subway mileage is now [[four times as long as]] it was ten years ago.",
+          "cn": "这座城市现在的地铁里程是十年前的四倍。",
+          "note": "倍数 four times 放在 as long as 最前面。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "The new battery lasts ______ the previous generation.",
+          "options": ["as twice long as", "twice as long as", "twice longer as", "as long twice as"],
+          "answer": 1,
+          "explain": "倍数词 twice 永远放在 as + 原级 + as 的最前面，选 twice as long as。"
+        },
+        {
+          "question": "The more time you spend analyzing mistakes, ______ progress you will make.",
+          "options": ["the great", "greater", "the greater", "greatest"],
+          "answer": 2,
+          "explain": "「越……越……」固定结构为 The + 比较级..., the + 比较级...，不能漏掉定冠词 the。"
+        }
+      ]
+    },
+    {
+      "id": "g_subject_verb_agreement",
+      "category": "structure",
+      "title": "主谓一致：就近原则 vs 就远原则",
+      "badge": "选词易错",
+      "tldr": "主语拉得很长时别被中间的名词带偏：遇到 with / as well as 看最前面那个主语（就远）；遇到 or / not only...but also 看离动词最近的（就近）。",
+      "formula": "就远：A + with / along with / as well as + B → 看 A｜就近：either A or B → 看 B",
+      "key_points": [
+        "就远原则（抓真正老大）：A + with / together with / as well as / rather than + B，谓语单复数完全听 A 的。",
+        "就近原则：either...or... / neither...nor... / not only...but also... / There be 句型，谓语看离它最近的那个名词。",
+        "经典易错对子：a number of + 复数名词（许多，谓语用复数） vs the number of + 复数名词（……的数量，谓语用单数！）。"
+      ],
+      "pitfall": {
+        "wrong": "The number of electric vehicles on the road are growing fast.",
+        "right": "The number of electric vehicles on the road is growing fast.",
+        "note": "The number of 表示「……的数量」，核心主语是 number（单数），必须用 is！"
+      },
+      "examples": [
+        {
+          "en": "The professor, [[along with]] his three assistants, [[is]] conducting the experiment.",
+          "cn": "这位教授连同他的三位助手正在进行这项实验。",
+          "note": "along with 属就远原则，谓语看 The professor → 用单数 is。"
+        },
+        {
+          "en": "[[Neither]] the manager [[nor]] the employees [[were]] aware of the policy shift.",
+          "cn": "经理和员工们都不知道这项政策变动。",
+          "note": "neither...nor... 属就近原则，靠近动词的是复数 employees → 用 were。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "The number of students applying for the exchange program ______ doubled since 2023.",
+          "options": ["have", "has", "are", "were"],
+          "answer": 1,
+          "explain": "The number of 意为「……的数量」，中心词为单数 number，谓语用单数 has。"
+        },
+        {
+          "question": "Dr. Li, together with several visiting scholars, ______ invited to deliver a keynote speech.",
+          "options": ["were", "are", "was", "have been"],
+          "answer": 2,
+          "explain": "together with 遵循就远原则，谓语动词与前面的单数主语 Dr. Li 保持一致，选 was。"
+        }
+      ]
+    },
+    {
+      "id": "g_long_sentence_3steps",
+      "category": "writing",
+      "title": "长难句「去枝叶留主干」三步法",
+      "badge": "阅读提速",
+      "tldr": "六级阅读碰到 4 行长的句子别慌：先用括号把「介词短语、插入语、从句」括起来暂时忽略，立刻就能看清「谁做了什么」。",
+      "formula": "① 找真正谓语动词 → ② 括掉介词短语/分词/从句 → ③ 先读主干，再把修饰装回去",
+      "key_points": [
+        "第一步「找核心谓语」：排除掉 to do / doing / done 以及从句连词后面的动词，剩下的就是整句真正的主干动词。",
+        "第二步「砍修饰枝叶」：两个逗号之间的插入语、in/of/with 开头的介词短语、which/that 引导的从句，第一遍统统跳过。",
+        "第三步「拼接复原」：先抓懂主干「A 导致了 B」，再根据题目关键词去回看对应枝叶的细节。"
+      ],
+      "pitfall": {
+        "wrong": "逐词从左往右死译，看到一半忘记主语是谁",
+        "right": "先抓主干 [The study] [reveals] [that...]，再按需读中间定语和插入语",
+        "note": "六级阅读长难句 80% 都是「主语 + 一长串后置定语/插入语 + 谓语」，跳过中间修饰就能秒找谓语！"
+      },
+      "examples": [
+        {
+          "en": "[[A recent survey]] (conducted across twelve universities in Asia) [[indicates]] that digital reading habits are changing.",
+          "cn": "一项（在亚洲十二所大学开展的）最新调查表明，数字阅读习惯正在改变。",
+          "note": "括掉中间过去分词后置定语，主干一目了然：A recent survey indicates that..."
+        },
+        {
+          "en": "[[Public trust]], (which takes years to build yet only moments to damage), [[remains]] the cornerstone of any institution.",
+          "cn": "公众信任（需要数年建立却只需片刻破坏）仍是任何机构的基石。",
+          "note": "跳过两逗号间的非限制性定语从句，主干是 Public trust remains the cornerstone。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "在句子 'The policy proposed by the ministry last spring aims to reduce plastic waste.' 中，主句核心谓语动词是？",
+          "options": ["proposed", "aims", "to reduce", "plastic"],
+          "answer": 1,
+          "explain": "proposed by... 是过去分词后置定语修饰 policy，to reduce 是不定式宾语，主句唯一真正谓语是 aims。"
+        },
+        {
+          "question": "阅读遇到 '主语 + , 很长的插入语 , + 谓语' 结构时，最有效的提速做法是？",
+          "options": [
+            "先把插入语每个生词查清楚",
+            "把两逗号间内容先括起来跳过，直接把主语和谓语连起来读",
+            "从句尾倒着往前读",
+            "直接跳过整段不看"
+          ],
+          "answer": 1,
+          "explain": "两逗号间的插入语属于补充说明，先跳过连接主语和谓语可立刻把握句子核心意思。"
+        }
+      ]
+    },
+    {
+      "id": "g_dummy_it",
+      "category": "writing",
+      "title": "It 形式主语 / 形式宾语：写作万能骨架",
+      "badge": "写作高频",
+      "tldr": "英语讨厌「头重脚轻」，当主语或宾语太长（一整个不定式或 that 从句）时，先派 It 占个座，把真正内容优雅地挪到后面。",
+      "formula": "It is + adj. + (for sb.) to do / that...｜主语 + find / make / consider + it + adj. + to do",
+      "key_points": [
+        "形式主语写作神器：It is universally acknowledged that...（众所周知……）、It is essential for students to...（对学生而言……至关重要）。",
+        "形式宾语必背四动词（口诀「发觉、认为、觉得、使」）：find / think / consider / feel / make + it + 形容词 + to do。",
+        "特别注意：形式宾语里的 it 绝对不能省略，也不能换成 this 或 that！"
+      ],
+      "pitfall": {
+        "wrong": "Modern technology makes possible to communicate across continents instantly.",
+        "right": "Modern technology makes it possible to communicate across continents instantly.",
+        "note": "make + it + 形容词 + to do 中，形式宾语 it 绝对不能漏掉！"
+      },
+      "examples": [
+        {
+          "en": "[[It is crucial for]] young learners [[to develop]] independent critical thinking.",
+          "cn": "对年轻学习者而言，培养独立的批判性思维至关重要。",
+          "note": "It 占主语位，真正主语是后面的 to develop..."
+        },
+        {
+          "en": "Many commuters [[find it convenient to]] listen to podcasts on their way to work.",
+          "cn": "许多通勤者觉得上班路上听播客很方便。",
+          "note": "find it + adj. + to do 是六级写作与翻译高频加分结构。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "Online dictionaries make ______ much easier to check word pronunciation anytime.",
+          "options": ["that", "this", "it", "them"],
+          "answer": 2,
+          "explain": "固定形式宾语结构 make it + adj. + to do，只能用 it 占宾语位置。"
+        },
+        {
+          "question": "______ is widely believed that lifelong learning helps people adapt to rapid change.",
+          "options": ["That", "What", "It", "There"],
+          "answer": 2,
+          "explain": "It 作形式主语，真正主语是后面的 that 从句，固定句型 It is widely believed that...。"
+        }
+      ]
+    },
+    {
+      "id": "g_as_vs_which",
+      "category": "writing",
+      "title": "定语从句中的 as vs which",
+      "badge": "写作加分",
+      "tldr": "两者都能在逗号后指代一整句话，区别就两招：as 意思是「正如……」，可以放句首；which 意思是「这一点……」，只能放句中或句尾。",
+      "formula": "As is known to all, ...（正如大家所知）｜..., which shows that ...（这一点表明……）",
+      "key_points": [
+        "放句首引出众所周知的事实：只能用 As（如 As is shown in the chart / As we all know），绝对不能用 Which 放句首！",
+        "放句中/句尾表「结果、导致、令人……」：通常用 which（如 He arrived late, which annoyed the host）。",
+        "固定搭配 the same ... as / such ... as 中用 as 引导定语从句。"
+      ],
+      "pitfall": {
+        "wrong": "Which is shown in the chart, online shopping grew rapidly.",
+        "right": "As is shown in the chart, online shopping grew rapidly.",
+        "note": "指代后文整句话且放在句首表「正如图表所示」，只能用 As，不能用 Which。"
+      },
+      "examples": [
+        {
+          "en": "[[As is often the case]], thorough preparation reduces exam anxiety.",
+          "cn": "情况常常如此，充分的准备能减少考试焦虑。",
+          "note": "As is often the case（情况往往如此）是极地道的议论文衔接语。"
+        },
+        {
+          "en": "The library extended its opening hours, [[which]] greatly benefited exam takers.",
+          "cn": "图书馆延长了开放时间，这极大地方便了备考学生。",
+          "note": "指代前文整件事带来的结果，用 , which。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "______ is universally acknowledged, reading broadly enriches one's perspective.",
+          "options": ["Which", "That", "As", "What"],
+          "answer": 2,
+          "explain": "放句首表「正如普遍公认的那样」，非限制性定语从句只能用 As。"
+        },
+        {
+          "question": "The team finished the prototype two weeks early, ______ exceeded everyone's expectations.",
+          "options": ["as", "which", "that", "what"],
+          "answer": 1,
+          "explain": "逗号后指代前面整件事「提前两周完成原型」带来了超出预期的结果，用 which。"
+        }
+      ]
+    },
+    {
+      "id": "g_preposition_vs_conjunction",
+      "category": "writing",
+      "title": "介词 vs 连词高频易混（despite / although 等）",
+      "badge": "选词必考",
+      "tldr": "分清后面跟「名词短语」还是跟「完整句子」：介词后面只能接名词/doing，连词后面必须接带主谓的完整句子。",
+      "formula": "介词（despite / because of / during）+ 名词/doing｜连词（although / because / while）+ 主语+谓语",
+      "key_points": [
+        "转折一组：despite / in spite of（介词，接名词或 doing） vs although / though / even though（连词，接完整句子）。切记 despite 后面不要加 of！",
+        "因果一组：because of / due to / owing to（介词短语，接名词） vs because / since / as（连词，接句子）。",
+        "时间一组：during（介词，接名词，如 during the holiday） vs while / when（连词，接句子或分词）。"
+      ],
+      "pitfall": {
+        "wrong": "Despite of the heavy rain, they continued the outdoor survey.",
+        "right": "Despite the heavy rain, they continued the outdoor survey.",
+        "note": "despite 本身就等于 in spite of，后面千万别画蛇添足加 of！"
+      },
+      "examples": [
+        {
+          "en": "[[Despite]] the tight deadline, the engineers delivered a reliable system.",
+          "cn": "尽管截止日期很紧，工程师们还是交付了可靠的系统。",
+          "note": "the tight deadline 是名词短语，用介词 Despite。"
+        },
+        {
+          "en": "The flight was delayed [[because of]] the dense fog, not [[because]] the crew was late.",
+          "cn": "航班延误是因为大雾，而不是因为机组人员迟到。",
+          "note": "the dense fog 是名词短语用 because of；the crew was late 是完整句子用 because。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "______ the initial setbacks, the startup eventually won major investors.",
+          "options": ["Although", "Despite", "Because", "Even though"],
+          "answer": 1,
+          "explain": "the initial setbacks 是纯名词短语（没有主语和谓语），前面必须填介词 Despite，不能填连词 Although / Even though。"
+        },
+        {
+          "question": "Several coastal highways were closed ______ the approaching typhoon.",
+          "options": ["because", "due to", "since", "although"],
+          "answer": 1,
+          "explain": "the approaching typhoon 是名词短语，需要介词短语 due to（相当于 because of）。"
+        }
+      ]
+    }
+  ]
+}

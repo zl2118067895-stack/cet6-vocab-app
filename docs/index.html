@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1E1E1E" />
+  <meta name="theme-color" content="#0D0D0F" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CET-6 词卡" />
@@ -81,6 +81,7 @@
 
         <div id="study-scroll" class="study-scroll">
           <div id="study-card" class="main-card">
+            <div id="study-swipe-badge" class="swipe-badge hidden"></div>
             <div id="study-word" class="word-title"></div>
             <div class="ipa-row">
               <span id="study-us-tag" class="subtle-text">美</span>
@@ -103,7 +104,7 @@
               <div id="study-anchor-cue" class="anchor-cue-box hidden"></div>
             </div>
 
-            <button id="btn-reveal-answer" class="ghost-btn reveal-btn"><span class="hide-mobile">按 Space 或</span>点击查看词义、例句与词根词缀</button>
+            <button id="btn-reveal-answer" class="ghost-btn reveal-btn">轻触查看释义<span class="hide-mobile"> · Space</span></button>
 
             <div id="study-answer" class="answer-section hidden">
               <div class="divider"></div>
@@ -118,12 +119,12 @@
             <!-- Deep analysis: highlighted confusable points + anchor memory + morphology breakdown -->
             <div id="study-analysis" class="analysis-section hidden">
               <div id="study-cp-box" class="sub-card hidden">
-                <div class="sub-card-title">易混淆点辨析</div>
+                <div class="sub-card-title">易混辨析</div>
                 <div id="study-cp-body" class="rich-body"></div>
               </div>
               <div id="study-anchor-box" class="sub-card">
                 <div class="anchor-card-head">
-                  <span class="sub-card-title">⚓ 锚点记忆（画面 / 熟词 / 个人联想）</span>
+                  <span class="sub-card-title">⚓ 锚点记忆</span>
                   <button id="btn-study-anchor-edit" class="ghost-btn anchor-edit-toggle">+ 记我的锚点</button>
                 </div>
                 <div id="study-anchor-body" class="rich-body"></div>
@@ -134,9 +135,9 @@
                     <button type="button" class="filter-pill" data-atag="sound">谐音梗</button>
                     <button type="button" class="filter-pill" data-atag="story">个人经历</button>
                   </div>
-                  <input id="study-anchor-input" class="search-input anchor-input" type="text" maxlength="200" placeholder="写下最戳你的画面、熟词或谐音，按回车保存..." autocomplete="off" />
+                  <input id="study-anchor-input" class="search-input anchor-input" type="text" maxlength="200" placeholder="写下你的画面、熟词或谐音，回车保存..." autocomplete="off" />
                   <div class="anchor-editor-actions">
-                    <button type="button" id="btn-study-anchor-save" class="primary-btn anchor-sm-btn">保存锚点</button>
+                    <button type="button" id="btn-study-anchor-save" class="primary-btn anchor-sm-btn">保存</button>
                     <button type="button" id="btn-study-anchor-apply" class="flat-btn anchor-sm-btn">套用推荐</button>
                     <button type="button" id="btn-study-anchor-clear" class="ghost-btn anchor-sm-btn">清除</button>
                     <span id="study-anchor-status" class="subtle-text"></span>
@@ -144,7 +145,7 @@
                 </div>
               </div>
               <div id="study-morph-box" class="sub-card">
-                <div class="sub-card-title">词根词缀拆解（标注前缀 / 后缀通常含义与本词含义）</div>
+                <div class="sub-card-title">词根拆解</div>
                 <div id="study-morph-body" class="rich-body"></div>
               </div>
             </div>
@@ -318,27 +319,27 @@
               </div>
 
               <div class="sub-card">
-                <div class="sub-card-title">核心公式 / 记忆口诀</div>
+                <div class="sub-card-title">核心口诀</div>
                 <div id="grammar-formula" class="grammar-formula-text"></div>
               </div>
 
               <div class="sub-card">
-                <div class="sub-card-title">一看就懂的要点</div>
+                <div class="sub-card-title">核心要点</div>
                 <ul id="grammar-points" class="grammar-points-list"></ul>
               </div>
 
               <div id="grammar-pitfall-box" class="sub-card">
-                <div class="sub-card-title">六级避坑指南（❌ 常见错句 vs ✅ 正确写法）</div>
+                <div class="sub-card-title">常见易错</div>
                 <div id="grammar-pitfall" class="grammar-pitfall-body"></div>
               </div>
 
               <div class="sub-card">
-                <div class="sub-card-title">六级真题风格例句（高亮为核心结构，可点喇叭美式朗读）</div>
+                <div class="sub-card-title">真题例句</div>
                 <div id="grammar-examples" class="grammar-examples-list"></div>
               </div>
 
               <div class="sub-card">
-                <div class="sub-card-title">随堂 2 题秒测（点选立即核对解析）</div>
+                <div class="sub-card-title">随堂小测</div>
                 <div id="grammar-inline-quiz" class="grammar-inline-quiz"></div>
               </div>
 
@@ -367,22 +368,22 @@
         </div>
 
         <div class="section-card">
-          <div class="section-title">手机 ↔ 电脑云端同步（Supabase PostgREST）</div>
+          <div class="section-title">云端同步</div>
           <p id="sync-meta" class="muted-text"></p>
           <div class="btn-row">
-            <button id="btn-sync-bi" class="primary-btn">立即双向同步</button>
-            <button id="btn-sync-pull" class="flat-btn">拉取云端进度</button>
-            <button id="btn-sync-push" class="flat-btn">推送本地进度</button>
+            <button id="btn-sync-bi" class="primary-btn">立即同步</button>
+            <button id="btn-sync-pull" class="flat-btn">拉取云端</button>
+            <button id="btn-sync-push" class="flat-btn">推送本地</button>
           </div>
         </div>
 
         <div class="section-card">
-          <div class="section-title">离线进度备份与迁移（无需云端账号也能迁移）</div>
-          <p class="muted-text">可将学习进度导出为 JSON 文件，或在手机/电脑之间导入合并（按 updated_at 自动合并，不会覆盖较新进度）。</p>
+          <div class="section-title">离线备份</div>
+          <p class="muted-text">导出或导入 JSON 进度文件，自动按时间合并较新进度。</p>
           <div class="btn-row">
-            <button id="btn-export-backup" class="flat-btn">导出进度 JSON</button>
+            <button id="btn-export-backup" class="flat-btn">导出 JSON</button>
             <label class="flat-btn file-label">
-              导入并合并 JSON
+              导入 JSON
               <input id="input-import-backup" type="file" accept=".json" hidden />
             </label>
           </div>
@@ -396,12 +397,12 @@
         <h1 class="page-title">设置</h1>
 
         <div class="section-card form-card">
-          <div class="section-title">外观与学习计划</div>
+          <div class="section-title">外观与学习</div>
           <div class="form-row">
             <label for="set-theme">界面主题</label>
             <select id="set-theme">
-              <option value="light">浅色模式（微暖灰白 #F8F9FA）</option>
-              <option value="dark">深色模式（低对比深灰 #1E1E1E）</option>
+              <option value="light">浅色模式</option>
+              <option value="dark">深色模式</option>
             </select>
           </div>
           <div class="form-row">
@@ -415,12 +416,15 @@
         </div>
 
         <div class="section-card form-card">
-          <div class="section-title">美式语音朗读（Web Speech API · en-US）</div>
+          <div class="section-title">美式发音</div>
           <div class="form-row">
             <label for="set-autospeak">翻卡自动发音</label>
             <label class="checkbox-label">
-              <input id="set-autospeak" type="checkbox" checked />
-              <span>翻到新词卡片或查词点选时自动美式朗读</span>
+              <span>翻到新词或查词时自动朗读</span>
+              <span class="ios-switch">
+                <input id="set-autospeak" type="checkbox" checked />
+                <span class="ios-switch-track"></span>
+              </span>
             </label>
           </div>
           <div class="form-row">
@@ -428,17 +432,17 @@
             <input id="set-rate" type="number" min="100" max="260" value="165" />
           </div>
           <div class="form-row">
-            <label for="set-pause">对比连读词间停顿（秒）</label>
+            <label for="set-pause">对比连读停顿（秒）</label>
             <input id="set-pause" type="number" min="0.2" max="2.5" step="0.1" value="0.8" />
           </div>
           <div class="form-row">
             <span></span>
-            <button id="btn-test-tts" class="flat-btn">试听美式加重对比连读（adapt / adopt / adept）</button>
+            <button id="btn-test-tts" class="flat-btn">试听美式对比连读（adapt / adopt / adept）</button>
           </div>
         </div>
 
         <div class="section-card form-card">
-          <div class="section-title">云端同步配置（与 Windows .exe 共用同一 Supabase 表）</div>
+          <div class="section-title">云端同步</div>
           <div class="form-row">
             <label for="set-sync-mode">同步模式</label>
             <select id="set-sync-mode">
@@ -475,6 +479,7 @@
   <!-- DUAL-MODE CONFUSABLE QUIZ MODAL -->
   <div id="quiz-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="quiz-top">
         <div class="filter-pills">
           <button id="quiz-mode-cloze" class="filter-pill selected">语境填空</button>
@@ -507,6 +512,7 @@
   <!-- STUDIED WORDS & RELEARN MODAL -->
   <div id="studied-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card studied-modal-card">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="quiz-top">
         <div class="header-title-group">
           <span class="section-title">已学词条与重学</span>
@@ -542,6 +548,7 @@
   <!-- GRAMMAR MIXED DRILL MODAL -->
   <div id="grammar-drill-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="quiz-top">
         <div class="header-title-group">
           <span class="section-title">六级语法综合小测</span>

@@ -99,7 +99,248 @@ function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#1E1E1E' : '#F8F9FA');
+  if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#0D0D0F' : '#F2F2F7');
+}
+
+function triggerHaptic(ms = 10) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch (_) {}
+}
+
+let suppressCardTapUntil = 0;
+
+function resetStudyCardTransform() {
+  const card = $('study-card');
+  const badge = $('study-swipe-badge');
+  if (card) {
+    card.classList.remove('is-dragging', 'swipe-snap', 'swipe-know', 'swipe-forget', 'swipe-next');
+    card.style.transform = '';
+    card.style.opacity = '';
+  }
+  if (badge) {
+    badge.classList.add('hidden');
+    badge.classList.remove('know', 'forget', 'next');
+    badge.textContent = '';
+  }
+}
+
+function playCardEnterMotion() {
+  const card = $('study-card');
+  if (!card) return;
+  card.classList.remove('ios-card-enter');
+  void card.offsetWidth;
+  card.classList.add('ios-card-enter');
+}
+
+function attachStudyCardSwipe() {
+  const card = $('study-card');
+  const badge = $('study-swipe-badge');
+  if (!card || !badge) return;
+
+  let startX = 0;
+  let startY = 0;
+  let dx = 0;
+  let tracking = false;
+  let lockedHorizontal = false;
+  let crossedThreshold = false;
+  let swipeAnimating = false;
+  const THRESHOLD = 82;
+
+  card.addEventListener('touchstart', (e) => {
+    if (swipeAnimating || !studyState.currentWord || studyState.anchorEditorOpen) return;
+    if (!e.touches || e.touches.length !== 1) return;
+    if (e.target.closest('button, a, input, select, textarea, .anchor-editor')) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dx = 0;
+    tracking = true;
+    lockedHorizontal = false;
+    crossedThreshold = false;
+  }, { passive: true });
+
+  card.addEventListener('touchmove', (e) => {
+    if (!tracking || !e.touches || e.touches.length !== 1) return;
+    const curX = e.touches[0].clientX;
+    const curY = e.touches[0].clientY;
+    const rawDx = curX - startX;
+    const rawDy = curY - startY;
+
+    if (!lockedHorizontal) {
+      if (Math.abs(rawDx) < 10 && Math.abs(rawDy) < 10) return;
+      if (Math.abs(rawDx) > Math.abs(rawDy) * 1.25) {
+        lockedHorizontal = true;
+        card.classList.add('is-dragging');
+        card.classList.remove('swipe-snap', 'ios-card-enter');
+      } else {
+        tracking = false;
+        return;
+      }
+    }
+
+    if (e.cancelable) e.preventDefault();
+    dx = rawDx;
+
+    // Gentle resistance when swiping in a disabled direction
+    const effectiveDx = studyState.feedbackActive && dx > 0 ? dx * 0.25 : dx;
+    const rot = Math.max(-5, Math.min(5, effectiveDx * 0.018));
+    card.style.transform = `translate3d(${effectiveDx}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
+
+    const past = Math.abs(dx) >= THRESHOLD && !(studyState.feedbackActive && dx > 0);
+    if (past && !crossedThreshold) {
+      crossedThreshold = true;
+      triggerHaptic(12);
+    } else if (!past) {
+      crossedThreshold = false;
+    }
+
+    card.classList.remove('swipe-know', 'swipe-forget', 'swipe-next');
+    badge.classList.remove('know', 'forget', 'next');
+
+    if (studyState.feedbackActive) {
+      if (dx < -22) {
+        card.classList.add('swipe-next');
+        badge.classList.remove('hidden');
+        badge.classList.add('next');
+        badge.textContent = past ? '松手进入下一词 →' : '左滑下一个 →';
+      } else {
+        badge.classList.add('hidden');
+      }
+    } else if (dx > 22) {
+      card.classList.add('swipe-know');
+      badge.classList.remove('hidden');
+      badge.classList.add('know');
+      badge.textContent = past ? '松手标为认识 ✓' : '右滑认识 ✓';
+    } else if (dx < -22) {
+      card.classList.add('swipe-forget');
+      badge.classList.remove('hidden');
+      badge.classList.add('forget');
+      badge.textContent = past ? '松手看解析' : '左滑忘记';
+    } else {
+      badge.classList.add('hidden');
+    }
+  }, { passive: false });
+
+  const finishDrag = () => {
+    if (!tracking) return;
+    tracking = false;
+    if (!lockedHorizontal) return;
+    suppressCardTapUntil = Date.now() + 260;
+
+    card.classList.remove('is-dragging');
+    card.classList.add('swipe-snap');
+
+    if (studyState.feedbackActive && dx <= -THRESHOLD) {
+      swipeAnimating = true;
+      card.style.transform = 'translate3d(-115%, 0, 0) rotate(-4deg)';
+      card.style.opacity = '0';
+      setTimeout(() => {
+        swipeAnimating = false;
+        resetStudyCardTransform();
+        advanceFromFeedback();
+      }, 170);
+      return;
+    }
+    if (!studyState.feedbackActive && dx >= THRESHOLD) {
+      swipeAnimating = true;
+      card.style.transform = 'translate3d(115%, 0, 0) rotate(4deg)';
+      card.style.opacity = '0';
+      setTimeout(() => {
+        swipeAnimating = false;
+        resetStudyCardTransform();
+        rateCurrentStudyWord(Rating.KNOW);
+      }, 170);
+      return;
+    }
+    if (!studyState.feedbackActive && dx <= -THRESHOLD) {
+      resetStudyCardTransform();
+      rateCurrentStudyWord(Rating.FORGET);
+      return;
+    }
+
+    // Spring snap back
+    card.style.transform = 'translate3d(0, 0, 0)';
+    card.classList.remove('swipe-know', 'swipe-forget', 'swipe-next');
+    badge.classList.add('hidden');
+    setTimeout(() => {
+      card.classList.remove('swipe-snap');
+      card.style.transform = '';
+    }, 320);
+  };
+
+  card.addEventListener('touchend', finishDrag, { passive: true });
+  card.addEventListener('touchcancel', finishDrag, { passive: true });
+}
+
+function attachSheetDragDismiss(modalId, closeFn) {
+  const backdrop = $(modalId);
+  if (!backdrop) return;
+  const sheet = backdrop.querySelector('.modal-card');
+  if (!sheet) return;
+
+  let startY = 0;
+  let dy = 0;
+  let dragging = false;
+
+  sheet.addEventListener('touchstart', (e) => {
+    if (window.innerWidth > 767 || !e.touches || e.touches.length !== 1) return;
+    if (sheet.scrollTop > 2) return;
+    if (e.target.closest('input, textarea, select')) return;
+    const innerScroll = e.target.closest('.scroll-list');
+    if (innerScroll && innerScroll.scrollTop > 2) return;
+    startY = e.touches[0].clientY;
+    dy = 0;
+    dragging = true;
+  }, { passive: true });
+
+  sheet.addEventListener('touchmove', (e) => {
+    if (!dragging || !e.touches || e.touches.length !== 1) return;
+    const rawDy = e.touches[0].clientY - startY;
+    if (rawDy <= 0) {
+      if (dy > 0) {
+        dy = 0;
+        sheet.style.transform = '';
+      }
+      return;
+    }
+    if (sheet.scrollTop > 2) {
+      dragging = false;
+      return;
+    }
+    if (rawDy > 10 && e.cancelable) e.preventDefault();
+    dy = rawDy;
+    sheet.classList.add('sheet-dragging');
+    sheet.classList.remove('sheet-snap');
+    sheet.style.transform = `translate3d(0, ${dy}px, 0)`;
+  }, { passive: false });
+
+  const endSheet = () => {
+    if (!dragging) return;
+    dragging = false;
+    sheet.classList.remove('sheet-dragging');
+    if (dy <= 0) return;
+    sheet.classList.add('sheet-snap');
+    if (dy >= 95) {
+      triggerHaptic(8);
+      sheet.style.transform = 'translate3d(0, 100%, 0)';
+      setTimeout(() => {
+        sheet.classList.remove('sheet-snap');
+        sheet.style.transform = '';
+        closeFn();
+      }, 210);
+    } else {
+      sheet.style.transform = 'translate3d(0, 0, 0)';
+      setTimeout(() => {
+        sheet.classList.remove('sheet-snap');
+        sheet.style.transform = '';
+      }, 280);
+    }
+  };
+
+  sheet.addEventListener('touchend', endSheet, { passive: true });
+  sheet.addEventListener('touchcancel', endSheet, { passive: true });
 }
 
 // --- Reusable Confusable Comparison Panel Renderer ---
@@ -597,6 +838,7 @@ function showCurrentStudyWord(autoSpeak = true) {
   studyState.pendingFeedbackEntry = null;
   studyState.pendingRequeueWord = null;
 
+  resetStudyCardTransform();
   $('study-feedback-bar').classList.add('hidden');
   $('study-scroll').scrollTop = 0;
 
@@ -664,6 +906,7 @@ function showCurrentStudyWord(autoSpeak = true) {
   $('btn-rate-know').innerHTML = `<span class="rate-main">认识<span class="hide-mobile"> 3</span></span><span class="rate-sub">${escapeHtml(hints[Rating.KNOW])}</span>`;
 
   updateStudyProgressBar();
+  playCardEnterMotion();
   if (autoSpeak && store.settings.auto_speak && currentPage === 'study') {
     tts.speakWord(word.word, word.word_id, false);
   }
@@ -791,6 +1034,7 @@ function playStudyGroupContrast() {
 
 function rateCurrentStudyWord(rating) {
   if (!studyState.currentWord || !studyState.queue.length || studyState.feedbackActive) return;
+  triggerHaptic(10);
 
   const current = studyState.queue[0];
   const prevSnapshot = store.getProgress(current.word_id);
@@ -1803,10 +2047,15 @@ function wireEvents() {
     }
   });
   $('study-card').addEventListener('click', (e) => {
+    if (Date.now() < suppressCardTapUntil) return;
     if (studyState.answerRevealed || studyState.feedbackActive) return;
     if (e.target.closest('button, a, input, select, .anchor-cue-box, .anchor-editor')) return;
     toggleStudyAnswer();
   });
+  attachStudyCardSwipe();
+  attachSheetDragDismiss('quiz-modal', closeQuiz);
+  attachSheetDragDismiss('studied-modal', closeStudiedModal);
+  attachSheetDragDismiss('grammar-drill-modal', closeGrammarDrill);
   $('btn-toggle-compare').addEventListener('click', toggleStudyComparePanel);
   $('btn-rate-forget').addEventListener('click', () => rateCurrentStudyWord(Rating.FORGET));
   $('btn-rate-fuzzy').addEventListener('click', () => rateCurrentStudyWord(Rating.FUZZY));

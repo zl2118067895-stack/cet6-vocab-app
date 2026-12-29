@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet6-vocab-pwa-v19';
+const CACHE_NAME = 'cet6-vocab-pwa-v20';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -59,9 +59,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell (HTML / CSS / JS): network-first with offline cache fallback so updates apply immediately
+  // App shell (HTML / CSS / JS): network-first with ETag revalidation & offline fallback
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();
@@ -69,6 +69,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req, { ignoreSearch: true }))
   );
 });

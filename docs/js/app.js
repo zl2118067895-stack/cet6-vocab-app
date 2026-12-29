@@ -2347,6 +2347,9 @@ function wireEvents() {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.unregister()));
       }
+      // Force browser HTTP disk cache to revalidate shell assets past GitHub Pages 10-min max-age
+      const bustUrls = ['./', './index.html', './styles.css?v=20', './js/app.js?v=20', './sw.js'];
+      await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
     } catch (_) {}
     window.location.reload();
   });

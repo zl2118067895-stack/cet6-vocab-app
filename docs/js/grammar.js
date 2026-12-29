@@ -87,7 +87,7 @@ export class GrammarController {
 
   getFilteredTopics(filter = this.filter, search = this.search) {
     const q = String(search || '').trim().toLowerCase();
-    return this.topics.filter((t) => {
+    const matched = this.topics.filter((t) => {
       if (filter === 'unmastered' && this.masteredIds.has(t.id)) return false;
       if (filter !== 'all' && filter !== 'unmastered' && t.category !== filter) return false;
       if (!q) return true;
@@ -104,6 +104,13 @@ export class GrammarController {
         .toLowerCase();
       return hay.includes(q);
     });
+    if (!q) return matched;
+    const score = (t) => {
+      if (String(t.title || '').toLowerCase().includes(q)) return 0;
+      if (String(t.badge || '').toLowerCase().includes(q) || String(t.formula || '').toLowerCase().includes(q)) return 1;
+      return 2;
+    };
+    return matched.sort((a, b) => score(a) - score(b));
   }
 
   buildMixedDrillQuestions(topicsPool, maxCount = 6) {

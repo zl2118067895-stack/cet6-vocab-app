@@ -751,8 +751,19 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
-.list-row-word { font-weight: 600; font-size: 14px; }
+.list-row-word {
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+}
+.grammar-list-col .list-row-word {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .list-row-mean {
   font-size: 12px;
   color: var(--text-secondary);
@@ -768,6 +779,8 @@ button {
   background: var(--accent-soft);
   border-radius: 6px;
   padding: 1px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Confusable list rows */
@@ -1092,6 +1105,7 @@ button {
   border-radius: 6px;
   padding: 1px 6px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .flat-btn.is-mastered {
   color: var(--know-fg);

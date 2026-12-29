@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=22" />
+  <link rel="stylesheet" href="./styles.css?v=23" />
 </head>
 <body>
   <div id="ios-toast" class="ios-toast hidden" role="status" aria-live="polite"></div>
@@ -24,8 +24,9 @@
   </div>
 
   <div class="app-shell">
-    <!-- Narrow left sidebar on desktop / fixed bottom tab bar on mobile -->
+    <!-- Narrow left sidebar on desktop / floating Liquid Glass dock on mobile -->
     <nav class="sidebar" aria-label="主导航">
+      <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
       <button class="nav-btn active" data-page="study" title="今日学习">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
@@ -577,6 +578,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=22"></script>
+  <script type="module" src="./js/app.js?v=23"></script>
 </body>
 </html>

@@ -228,6 +228,164 @@ function playCardEnterMotion(direction = 'next') {
   card.classList.add(direction === 'prev' ? 'ios-card-enter-prev' : 'ios-card-enter');
 }
 
+function animateBarSwap(barId) {
+  const bar = $(barId);
+  if (!bar) return;
+  bar.classList.remove('ios-bar-enter');
+  void bar.offsetWidth;
+  bar.classList.add('ios-bar-enter');
+}
+
+function popActionButton(btnId) {
+  const btn = $(btnId);
+  if (!btn || btn.disabled) return;
+  btn.classList.remove('ios-release-pop');
+  void btn.offsetWidth;
+  btn.classList.add('ios-release-pop');
+}
+
+function updateNavIndicator(immediate = false) {
+  const ind = $('nav-indicator');
+  const activeBtn = document.querySelector(`.sidebar .nav-btn[data-page="${currentPage}"]`);
+  if (!ind || !activeBtn) return;
+  const x = activeBtn.offsetLeft;
+  const y = activeBtn.offsetTop;
+  const w = activeBtn.offsetWidth;
+  const h = activeBtn.offsetHeight;
+  if (!w || !h) return;
+  if (immediate) ind.classList.add('no-anim');
+  ind.style.width = `${w}px`;
+  ind.style.height = `${h}px`;
+  ind.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  ind.classList.add('is-visible');
+  if (immediate) {
+    void ind.offsetWidth;
+    ind.classList.remove('no-anim');
+  }
+}
+
+function attachBottomNavScrub() {
+  const nav = document.querySelector('.sidebar');
+  const ind = $('nav-indicator');
+  if (!nav || !ind) return;
+  const btns = Array.from(nav.querySelectorAll('.nav-btn'));
+  if (!btns.length) return;
+
+  let startX = 0;
+  let scrubbing = false;
+  let hoverPage = null;
+  let suppressNavClickUntil = 0;
+
+  nav.addEventListener('click', (e) => {
+    if (Date.now() < suppressNavClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  const findBtnAtClientX = (clientX) => {
+    let best = btns[0];
+    let bestDist = Infinity;
+    for (const b of btns) {
+      const r = b.getBoundingClientRect();
+      const mid = r.left + r.width / 2;
+      const d = Math.abs(clientX - mid);
+      if (d < bestDist) {
+        bestDist = d;
+        best = b;
+      }
+    }
+    return best;
+  };
+
+  nav.addEventListener('touchstart', (e) => {
+    if (window.innerWidth > 767 || !e.touches || e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    scrubbing = false;
+    hoverPage = currentPage;
+  }, { passive: true });
+
+  nav.addEventListener('touchmove', (e) => {
+    if (window.innerWidth > 767 || !e.touches || e.touches.length !== 1) return;
+    const cx = e.touches[0].clientX;
+    if (!scrubbing && Math.abs(cx - startX) < 8) return;
+    if (!scrubbing) {
+      scrubbing = true;
+      ind.classList.add('is-scrubbing');
+    }
+    if (e.cancelable) e.preventDefault();
+
+    const navRect = nav.getBoundingClientRect();
+    const targetBtn = findBtnAtClientX(cx);
+    const pillW = targetBtn.offsetWidth;
+    const pillH = targetBtn.offsetHeight;
+    const minX = btns[0].offsetLeft;
+    const maxX = btns[btns.length - 1].offsetLeft;
+    const rawX = cx - navRect.left - pillW / 2;
+    const clampedX = Math.max(minX, Math.min(maxX, rawX));
+
+    ind.style.width = `${pillW}px`;
+    ind.style.height = `${pillH}px`;
+    ind.style.transform = `translate3d(${clampedX}px, ${targetBtn.offsetTop}px, 0) scale(1.06)`;
+
+    const nextPage = targetBtn.dataset.page;
+    if (nextPage && nextPage !== hoverPage) {
+      hoverPage = nextPage;
+      triggerHaptic(6);
+      btns.forEach((b) => b.classList.toggle('scrub-hover', b.dataset.page === hoverPage));
+    }
+  }, { passive: false });
+
+  const endScrub = () => {
+    if (!scrubbing) return;
+    scrubbing = false;
+    suppressNavClickUntil = Date.now() + 260;
+    ind.classList.remove('is-scrubbing');
+    btns.forEach((b) => b.classList.remove('scrub-hover'));
+    if (hoverPage && hoverPage !== currentPage) {
+      switchPage(hoverPage);
+    } else {
+      updateNavIndicator(false);
+    }
+  };
+
+  nav.addEventListener('touchend', endScrub, { passive: true });
+  nav.addEventListener('touchcancel', endScrub, { passive: true });
+}
+
+function attachBottomBarTactilePress() {
+  const bars = [$('study-rate-bar'), $('study-feedback-bar')].filter(Boolean);
+  for (const bar of bars) {
+    let pressedBtn = null;
+    const release = (doPop = false) => {
+      if (!pressedBtn) return;
+      const b = pressedBtn;
+      pressedBtn = null;
+      b.classList.remove('is-pressed');
+      if (doPop && !b.disabled) {
+        b.classList.remove('ios-release-pop');
+        void b.offsetWidth;
+        b.classList.add('ios-release-pop');
+      }
+    };
+    bar.addEventListener('pointerdown', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn || btn.disabled) return;
+      const r = btn.getBoundingClientRect();
+      const px = Math.round(((e.clientX - r.left) / Math.max(1, r.width)) * 100);
+      const py = Math.round(((e.clientY - r.top) / Math.max(1, r.height)) * 100);
+      btn.style.setProperty('--px', `${Math.max(0, Math.min(100, px))}%`);
+      btn.style.setProperty('--py', `${Math.max(0, Math.min(100, py))}%`);
+      btn.classList.remove('ios-release-pop');
+      btn.classList.add('is-pressed');
+      pressedBtn = btn;
+    });
+    bar.addEventListener('pointerup', () => release(true));
+    bar.addEventListener('pointerleave', () => release(false));
+    bar.addEventListener('pointercancel', () => release(false));
+  }
+}
+
 function attachStudyCardSwipe() {
   const card = $('study-card');
   const badge = $('study-swipe-badge');
@@ -949,9 +1107,11 @@ function showCurrentStudyWord(autoSpeak = true, enterDirection = 'next') {
     return;
   }
 
+  const wasRateHidden = $('study-rate-bar').classList.contains('hidden');
   $('study-done-card').classList.add('hidden');
   $('study-card').classList.remove('hidden');
   $('study-rate-bar').classList.remove('hidden');
+  if (wasRateHidden) animateBarSwap('study-rate-bar');
 
   const word = studyState.queue[0];
   const group = store.getGroupForWord(word.word_id);
@@ -1180,6 +1340,7 @@ function rateCurrentStudyWord(rating, { fromSwipe = false } = {}) {
     $('btn-fb-contrast').classList.toggle('hidden', !hasGroup);
     $('study-rate-bar').classList.add('hidden');
     $('study-feedback-bar').classList.remove('hidden');
+    animateBarSwap('study-feedback-bar');
     persistStudySession();
     updateStudyProgressBar();
     return;
@@ -1814,6 +1975,7 @@ function switchPage(page) {
       b.classList.add('ios-tab-bounce');
     }
   });
+  updateNavIndicator(false);
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${page}`));
 
   if (page === 'study') triggerBackgroundSync(false);
@@ -2173,16 +2335,20 @@ function nextGrammarDrillQuestion() {
 function wireEvents() {
   tts.onActiveWord = updateActiveSpeakingCard;
 
-  // Universal iOS tactile spring bounce on button clicks/taps (even fast desktop clicks)
+  // Universal iOS tactile spring bounce on button clicks/taps (bottom study bar uses dedicated pointer press/release)
   document.addEventListener('click', (e) => {
     const btn = e.target && e.target.closest
-      ? e.target.closest('.rate-btn, .primary-btn, .flat-btn, .filter-pill, .anchor-hint-btn')
+      ? e.target.closest('.primary-btn, .flat-btn, .filter-pill, .anchor-hint-btn')
       : null;
-    if (!btn || btn.disabled) return;
+    if (!btn || btn.disabled || btn.closest('.study-bottom-bar')) return;
     btn.classList.remove('ios-tap-spring');
     void btn.offsetWidth;
     btn.classList.add('ios-tap-spring');
   }, true);
+
+  attachBottomNavScrub();
+  attachBottomBarTactilePress();
+  window.addEventListener('resize', () => updateNavIndicator(true));
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchPage(btn.dataset.page));
@@ -2551,8 +2717,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
       const bustUrls = [
-        './', './index.html', './styles.css?v=22', './sw.js',
-        './js/app.js?v=22', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=23', './sw.js',
+        './js/app.js?v=23', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
       ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
@@ -2629,18 +2795,30 @@ function wireEvents() {
     if (currentPage === 'study') {
       if (e.key === ' ') {
         e.preventDefault();
-        if (studyState.feedbackActive) advanceFromFeedback();
-        else toggleStudyAnswer();
+        if (studyState.feedbackActive) {
+          popActionButton('btn-fb-next');
+          advanceFromFeedback();
+        } else {
+          toggleStudyAnswer();
+        }
       } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
-        if (studyState.feedbackActive) { e.preventDefault(); advanceFromFeedback(); }
+        if (studyState.feedbackActive) {
+          e.preventDefault();
+          popActionButton('btn-fb-next');
+          advanceFromFeedback();
+        }
       } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
         e.preventDefault();
+        if (studyState.feedbackActive) popActionButton('btn-fb-prev');
         goPreviousWord();
       } else if (e.key === '1') {
+        popActionButton('btn-rate-forget');
         rateCurrentStudyWord(Rating.FORGET);
       } else if (e.key === '2') {
+        popActionButton('btn-rate-fuzzy');
         rateCurrentStudyWord(Rating.FUZZY);
       } else if (e.key === '3') {
+        popActionButton('btn-rate-know');
         rateCurrentStudyWord(Rating.KNOW);
       } else if (e.key.toLowerCase() === 'r') {
         if (studyState.currentWord) tts.speakWord(studyState.currentWord.word, studyState.currentWord.word_id, false);
@@ -2701,6 +2879,7 @@ async function init() {
     refreshSyncView();
     populateSettingsForm();
     $('loading-overlay').classList.add('hidden');
+    requestAnimationFrame(() => updateNavIndicator(true));
 
     // Startup background bidirectional sync if Supabase configured
     if (store.effectiveSyncMode() === 'supabase') {

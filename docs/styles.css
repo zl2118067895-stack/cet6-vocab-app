@@ -39,6 +39,13 @@
   --switch-off: rgba(120, 120, 128, 0.28);
   --switch-on: #34C759;
   --grabber: rgba(60, 60, 67, 0.24);
+  --glass-dock-bg: rgba(255, 255, 255, 0.80);
+  --glass-dock-border: rgba(255, 255, 255, 0.90);
+  --glass-dock-shadow: 0 10px 30px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --glass-pill-bg: rgba(0, 122, 255, 0.13);
+  --glass-pill-border: rgba(0, 122, 255, 0.18);
+  --glass-pill-shadow: 0 2px 10px rgba(0, 122, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-pill-scrub-shadow: 0 6px 18px rgba(0, 122, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.86);
 }
 
 [data-theme="dark"] {
@@ -81,10 +88,19 @@
   --switch-off: rgba(120, 120, 128, 0.38);
   --switch-on: #30D158;
   --grabber: rgba(255, 255, 255, 0.28);
+  --glass-dock-bg: rgba(34, 34, 38, 0.80);
+  --glass-dock-border: rgba(255, 255, 255, 0.14);
+  --glass-dock-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-pill-bg: rgba(255, 255, 255, 0.14);
+  --glass-pill-border: rgba(255, 255, 255, 0.18);
+  --glass-pill-shadow: 0 3px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --glass-pill-scrub-shadow: 0 6px 20px rgba(10, 132, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 :root {
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --px: 50%;
+  --py: 50%;
 }
 
 * {
@@ -220,6 +236,17 @@ html, body {
   100% { opacity: 1; transform: scale(1); }
 }
 
+@keyframes iosButtonRelease {
+  0% { transform: scale(0.925); }
+  52% { transform: scale(1.036); }
+  100% { transform: scale(1); }
+}
+
+@keyframes iosBarSwapIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
 /* Floating iOS Dynamic-Island-style HUD Toast */
 .ios-toast {
   position: fixed;
@@ -306,6 +333,7 @@ html, body {
 }
 
 .sidebar {
+  position: relative;
   width: 72px;
   flex-shrink: 0;
   background: var(--sidebar-bg);
@@ -319,7 +347,39 @@ html, body {
   gap: 6px;
 }
 
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 14px;
+  background: var(--glass-pill-bg);
+  border: 1px solid var(--glass-pill-border);
+  box-shadow: var(--glass-pill-shadow);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, width, height;
+  transition:
+    transform 0.42s cubic-bezier(0.32, 1.24, 0.52, 1),
+    width 0.34s cubic-bezier(0.32, 1.24, 0.52, 1),
+    height 0.34s cubic-bezier(0.32, 1.24, 0.52, 1),
+    opacity 0.18s ease,
+    box-shadow 0.2s ease;
+}
+.nav-indicator.is-visible {
+  opacity: 1;
+}
+.nav-indicator.no-anim {
+  transition: none !important;
+}
+.nav-indicator.is-scrubbing {
+  transition: transform 0.06s linear, width 0.16s ease, height 0.16s ease;
+  box-shadow: var(--glass-pill-scrub-shadow);
+}
+
 .nav-btn {
+  position: relative;
+  z-index: 1;
   width: 56px;
   height: 54px;
   border: none;
@@ -335,27 +395,27 @@ html, body {
   padding: 4px 2px;
   font-size: 11px;
   font-weight: 500;
-  transition: background 0.2s var(--spring), color 0.18s ease, transform 0.16s var(--spring);
+  transition: color 0.18s ease, transform 0.18s var(--spring);
 }
 .nav-btn svg {
   width: 20px;
   height: 20px;
-  transition: transform 0.2s var(--spring);
+  transition: transform 0.22s var(--spring);
 }
 .nav-btn:hover {
-  background: var(--subcard-bg);
   color: var(--text-primary);
 }
 .nav-btn:active {
-  transform: scale(0.92);
+  transform: scale(0.91);
 }
-.nav-btn.active {
-  background: var(--accent-soft);
+.nav-btn.active,
+.nav-btn.scrub-hover {
   color: var(--accent);
   font-weight: 600;
 }
-.nav-btn.active svg {
-  transform: scale(1.04);
+.nav-btn.active svg,
+.nav-btn.scrub-hover svg {
+  transform: scale(1.06);
 }
 .nav-btn.ios-tab-bounce svg {
   animation: iosTabBounce 0.34s var(--spring);
@@ -1008,19 +1068,49 @@ button {
   gap: 10px;
   padding-top: 8px;
 }
+.study-bottom-bar.ios-bar-enter {
+  animation: iosBarSwapIn 0.26s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+.study-bottom-bar button::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle 80px at var(--px, 50%) var(--py, 50%), currentColor 0%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.26s ease;
+}
+.study-bottom-bar button.is-pressed {
+  transform: scale(0.925) !important;
+  transition: transform 0.08s ease, box-shadow 0.12s ease !important;
+}
+.study-bottom-bar button.is-pressed::after {
+  opacity: 0.16;
+  transition: opacity 0.05s ease;
+}
+.study-bottom-bar button.ios-release-pop {
+  animation: iosButtonRelease 0.34s cubic-bezier(0.32, 1.35, 0.55, 1);
+}
+
 .rate-btn {
   flex: 1;
   min-width: 0;
-  max-width: 220px;
-  border: none;
-  border-radius: 15px;
-  padding: 12px 10px;
+  max-width: 224px;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  padding: 13px 10px;
   font-weight: 600;
   font-size: 13.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  transition: transform 0.22s var(--spring), border-color 0.18s ease, box-shadow 0.22s ease, background 0.18s ease;
 }
 .rate-btn .rate-main {
   font-weight: 600;
@@ -1033,12 +1123,20 @@ button {
   content: "· ";
 }
 .rate-forget { background: var(--forget-bg); color: var(--forget-fg); }
-.rate-forget:hover { filter: brightness(0.96); }
+.rate-forget:hover { transform: translateY(-1.5px); border-color: var(--forget-fg); box-shadow: 0 6px 18px var(--forget-bg); }
 .rate-fuzzy { background: var(--fuzzy-bg); color: var(--fuzzy-fg); }
-.rate-fuzzy:hover { filter: brightness(0.96); }
+.rate-fuzzy:hover { transform: translateY(-1.5px); border-color: var(--fuzzy-fg); box-shadow: 0 6px 18px var(--fuzzy-bg); }
 .rate-know { background: var(--know-bg); color: var(--know-fg); }
-.rate-know:hover { filter: brightness(0.96); }
-.fb-next-btn { min-width: 210px; padding: 11px 20px; border-radius: 14px; }
+.rate-know:hover { transform: translateY(-1.5px); border-color: var(--know-fg); box-shadow: 0 6px 18px var(--know-bg); }
+.fb-next-btn {
+  min-width: 215px;
+  padding: 12px 20px;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px var(--accent-soft);
+}
+.fb-next-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
 
 /* Text helpers */
 .page-title {
@@ -1748,26 +1846,37 @@ button {
   }
   .sidebar {
     order: 2;
-    width: 100%;
-    height: auto;
+    width: calc(100% - 20px);
+    max-width: 440px;
+    margin: 4px auto max(10px, calc(env(safe-area-inset-bottom, 0px) - 2px));
+    height: 58px;
     flex-shrink: 0;
     flex-direction: row;
-    justify-content: space-around;
-    border-right: none;
-    border-top: 0.5px solid var(--border);
-    padding: 4px 4px max(8px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid var(--glass-dock-border);
+    border-radius: 999px;
+    background: var(--glass-dock-bg);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+    box-shadow: var(--glass-dock-shadow);
+    padding: 4px 5px;
     gap: 2px;
     z-index: 20;
+    touch-action: none;
+  }
+  .nav-indicator {
+    border-radius: 999px;
   }
   .nav-btn {
     flex: 1;
     min-width: 0;
     max-width: none;
-    height: 46px;
-    border-radius: 10px;
+    height: 48px;
+    border-radius: 999px;
     font-size: 10.5px;
     gap: 2px;
-    padding: 3px 1px;
+    padding: 2px 1px;
   }
   .nav-btn.active {
     background: transparent;
@@ -1858,8 +1967,8 @@ button {
     flex-direction: column;
     gap: 2px;
     padding: 10px 4px;
-    min-height: 52px;
-    border-radius: 15px;
+    min-height: 54px;
+    border-radius: 18px;
   }
   .rate-btn .rate-main {
     font-size: 14.5px;

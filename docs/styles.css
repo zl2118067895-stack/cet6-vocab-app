@@ -691,6 +691,14 @@ html, body {
   flex-direction: column;
   gap: 5px;
 }
+.sub-card .flat-btn {
+  background: var(--card-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+.sub-card .filter-pill:not(.selected) {
+  background: var(--card-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
 .sub-card-title {
   font-size: 12px;
   font-weight: 600;
@@ -1113,6 +1121,13 @@ button {
   border: none;
   padding: 8px 15px;
 }
+.view-header .flat-btn,
+.study-bottom-bar .flat-btn,
+.save-bar .flat-btn {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
 .flat-btn:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--accent);
@@ -1377,6 +1392,16 @@ button {
   padding: 5px 14px;
   font-size: 12.5px;
 }
+.filter-toolbar .filter-pill:not(.selected) {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.modal-card .filter-toolbar .filter-pill:not(.selected) {
+  background: var(--subcard-bg);
+  border-color: transparent;
+  box-shadow: none;
+}
 .filter-pill:hover { color: var(--text-primary); }
 .filter-pill.selected {
   background: var(--accent);
@@ -1581,6 +1606,13 @@ button {
   justify-content: space-between;
   gap: 10px;
   cursor: default;
+  background: var(--subcard-bg);
+  box-shadow: none;
+}
+.studied-row .icon-ghost-btn,
+.studied-row .relearn-btn:not(.is-due) {
+  background: var(--card-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .studied-row:active {
   transform: none;

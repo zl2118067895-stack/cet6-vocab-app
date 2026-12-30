@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v32';
+const APP_VERSION = 'v33';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -86,6 +86,11 @@ const studiedState = {
   resetTimer: null,
 };
 
+const utilityState = {
+  open: false,
+  tab: 'sync', // 'sync' | 'settings'
+};
+
 const grammarState = {
   filtered: [],
   inlineAnswered: {}, // { `${topicId}_${qIdx}`: { chosen, ok } }
@@ -100,6 +105,16 @@ const gDrillState = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+function setSyncIndicator(text, state = 'idle') {
+  const pill = $('study-sync-hint');
+  if (pill) pill.textContent = text;
+  const dot = $('utility-sync-dot');
+  if (dot) {
+    dot.classList.toggle('is-syncing', state === 'syncing');
+    dot.classList.toggle('is-error', state === 'error');
+  }
+}
 
 function formatFriendlyTime(raw) {
   if (!raw || raw === '尚未同步') return '尚未同步';
@@ -1370,11 +1385,11 @@ function rateCurrentStudyWord(rating, { fromSwipe = false } = {}) {
   store.recordReview(current.word_id, rating);
 
   if (store.effectiveSyncMode() === 'supabase') {
-    $('study-sync-hint').textContent = '同步中...';
+    setSyncIndicator('同步中...', 'syncing');
   }
   store.notifyWordReviewed((res) => {
-    $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
-    if (currentPage === 'sync') refreshSyncView();
+    setSyncIndicator(res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
+    if (utilityState.open) refreshSyncView();
   });
 
   if (rating === Rating.FORGET || rating === Rating.FUZZY) {
@@ -1489,8 +1504,8 @@ function goPreviousWord() {
   store.restoreProgress(prev.word.word_id, prev.prevProgress);
   if ((prev.prevProgress || hadCurPrev) && store.effectiveSyncMode() === 'supabase') {
     store.notifyWordReviewed((res) => {
-      $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
-      if (currentPage === 'sync') refreshSyncView();
+      setSyncIndicator(res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
+      if (utilityState.open) refreshSyncView();
     });
   }
   studyState.completedIds.delete(prev.word.word_id);
@@ -1502,7 +1517,6 @@ function goPreviousWord() {
 
 // --- 2. DICTIONARY LOOKUP VIEW ---
 function refreshLookupView() {
-  $('lookup-total').textContent = `共收录 ${store.allWords.length.toLocaleString()} 个六级大纲词汇`;
   runLookupSearch($('lookup-input').value, false);
 }
 
@@ -1510,9 +1524,14 @@ function runLookupSearch(query, speakFirst = false) {
   lookupState.results = store.searchWords(query, 80);
   lookupState.selectedIdx = 0;
   const q = String(query || '').trim();
-  $('lookup-match-hint').textContent = q
-    ? `匹配到 ${lookupState.results.length} 条结果（最多前 80 条）`
-    : '高频六级词表预览（输入英文或中文实时检索）';
+  const hintEl = $('lookup-match-hint');
+  if (q) {
+    hintEl.textContent = `匹配到 ${lookupState.results.length} 条结果（最多前 80 条）`;
+    hintEl.classList.remove('hidden');
+  } else {
+    hintEl.textContent = '';
+    hintEl.classList.add('hidden');
+  }
 
   const listEl = $('lookup-list');
   listEl.innerHTML = lookupState.results
@@ -1744,6 +1763,7 @@ function selectConfusableGroup(group) {
   renderComparePanel(panel, group, null, { showQuizBtn: true });
   panel.classList.remove('hidden');
   if (wasHidden) playRevealMotion(panel);
+  $('conf-subbar').classList.remove('hidden');
   $('btn-conf-collapse').classList.remove('hidden');
   $('btn-conf-single-audio').classList.remove('hidden');
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1753,6 +1773,7 @@ function collapseConfusablePanel() {
   confState.selectedGroup = null;
   document.querySelectorAll('#conf-list .conf-row').forEach((r) => r.classList.remove('active'));
   $('conf-compare-panel').classList.add('hidden');
+  $('conf-subbar').classList.add('hidden');
   $('btn-conf-collapse').classList.add('hidden');
   $('btn-conf-single-audio').classList.add('hidden');
 }
@@ -1787,7 +1808,7 @@ function closeQuiz() {
   tts.stop();
   quizState.open = false;
   $('quiz-modal').classList.add('hidden');
-  if (currentPage === 'sync') refreshSyncView();
+  if (utilityState.open) refreshSyncView();
 }
 
 function generateQuizQuestions() {
@@ -2077,9 +2098,9 @@ function renderStudiedList() {
       renderStudiedList();
       if (store.effectiveSyncMode() === 'supabase') {
         $('studied-feedback').textContent = `已将「${w.word}」设为重学，正在同步到云端...`;
-        $('study-sync-hint').textContent = '同步中...';
+        setSyncIndicator('同步中...', 'syncing');
         const res = await store.pushDirtyProgress();
-        $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+        setSyncIndicator(res.ok ? '已同步 (supabase)' : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
         $('studied-feedback').textContent = res.ok
           ? `已将「${w.word}」设为重学并同步到云端（已放到今日学习队首）。`
           : `已将「${w.word}」设为本地重学，但云端同步失败：${res.message}`;
@@ -2200,10 +2221,10 @@ function saveSettingsFromForm(showHint = true) {
   const nextSyncSig = `${saved.sync_mode}|${saved.supabase_url}|${saved.supabase_key}|${saved.user_id}`;
   if (nextSyncSig !== prevSyncSig) {
     if (store.effectiveSyncMode() === 'supabase') {
-      $('study-sync-hint').textContent = '同步云端进度...';
+      setSyncIndicator('同步云端进度...', 'syncing');
       triggerBackgroundSync(true);
     } else {
-      $('study-sync-hint').textContent = '本地离线模式';
+      setSyncIndicator('本地离线模式', 'idle');
     }
   }
   if (showHint) {
@@ -2219,10 +2240,55 @@ function triggerBackgroundSync(force = false) {
   if (!force && nowMs - lastForegroundSyncMs < 1500) return;
   lastForegroundSyncMs = nowMs;
   store.syncBidirectional().then((res) => {
-    $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+    setSyncIndicator(res.ok ? '已同步 (supabase)' : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
     refreshSyncView();
     if (res.ok) reconcileStudyQueueAfterPull(res);
   });
+}
+
+function setUtilityTab(tab = 'sync', immediate = false) {
+  const next = tab === 'settings' ? 'settings' : 'sync';
+  utilityState.tab = next;
+  $('utility-pane-sync').classList.toggle('active', next === 'sync');
+  $('utility-pane-settings').classList.toggle('active', next === 'settings');
+  syncSegmentedControl('seg-utility-tab', next, immediate);
+  if (next === 'sync') {
+    refreshSyncView();
+  } else {
+    populateSettingsForm(false);
+    syncSegmentedControl('seg-theme', store.settings.theme, true);
+    syncSegmentedControl('seg-sync-mode', store.settings.sync_mode, true);
+  }
+}
+
+function openUtilityModal(tab = null) {
+  if (document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
+  tts.stop();
+  pulseSpeakButton(null);
+  const targetTab = tab || utilityState.tab || 'sync';
+  refreshSyncView();
+  populateSettingsForm(false);
+  utilityState.open = true;
+  utilityState.tab = targetTab;
+  $('utility-pane-sync').classList.toggle('active', targetTab === 'sync');
+  $('utility-pane-settings').classList.toggle('active', targetTab === 'settings');
+  $('utility-modal').classList.remove('hidden');
+  $('btn-utility-menu').classList.add('is-open');
+  syncSegmentedControl('seg-utility-tab', targetTab, true);
+  if (targetTab === 'settings') {
+    syncSegmentedControl('seg-theme', store.settings.theme, true);
+    syncSegmentedControl('seg-sync-mode', store.settings.sync_mode, true);
+  } else {
+    triggerBackgroundSync(false);
+  }
+}
+
+function closeUtilityModal() {
+  utilityState.open = false;
+  $('utility-modal').classList.add('hidden');
+  $('btn-utility-menu').classList.remove('is-open');
 }
 
 const TRANSIENT_VIEW_ANIM_CLASSES = [
@@ -2249,6 +2315,10 @@ function stripTransientAnimations(rootEl) {
 }
 
 function switchPage(page) {
+  if (page === 'sync' || page === 'settings') {
+    openUtilityModal(page);
+    return;
+  }
   if (!page || page === currentPage) return;
   flushPendingCardTransition();
   tts.stop();
@@ -2297,19 +2367,11 @@ function switchPage(page) {
       updateGrammarProgressBar(st);
       updateGrammarMatchHint();
     }
-  } else if (page === 'sync') {
-    refreshSyncView();
-  } else if (page === 'settings') {
-    populateSettingsForm(false);
   }
 
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${page}`));
 
-  // Synchronously position segmented thumbs right after view is laid out (before paint -> zero 1-frame flash)
-  if (page === 'settings') {
-    syncSegmentedControl('seg-theme', store.settings.theme, true);
-    syncSegmentedControl('seg-sync-mode', store.settings.sync_mode, true);
-  } else if (page === 'study' || page === 'sync') {
+  if (page === 'study') {
     triggerBackgroundSync(false);
   }
 }
@@ -2808,9 +2870,12 @@ function wireEvents() {
     updateNavIndicator(true);
     requestAnimationFrame(() => {
       updateNavIndicator(true);
-      if (currentPage === 'settings') {
-        syncSegmentedControl('seg-theme', $('set-theme').value, true);
-        syncSegmentedControl('seg-sync-mode', $('set-sync-mode').value, true);
+      if (utilityState.open) {
+        syncSegmentedControl('seg-utility-tab', utilityState.tab, true);
+        if (utilityState.tab === 'settings') {
+          syncSegmentedControl('seg-theme', $('set-theme').value, true);
+          syncSegmentedControl('seg-sync-mode', $('set-sync-mode').value, true);
+        }
       }
     });
   };
@@ -2835,6 +2900,24 @@ function wireEvents() {
     btn.addEventListener('click', () => switchPage(btn.dataset.page));
   });
 
+  // Utility Sheet (Sync & Settings) controls
+  $('btn-utility-menu').addEventListener('click', () => {
+    if (utilityState.open) closeUtilityModal();
+    else openUtilityModal();
+  });
+  $('utility-close').addEventListener('click', closeUtilityModal);
+  $('utility-modal').addEventListener('click', (e) => {
+    if (e.target === $('utility-modal')) closeUtilityModal();
+  });
+  document.querySelectorAll('#seg-utility-tab .ios-seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.segVal;
+      if (utilityState.tab === val) return;
+      triggerHaptic(6);
+      setUtilityTab(val, false);
+    });
+  });
+
   // Study view controls
   $('btn-prev-top').addEventListener('click', goPreviousWord);
   $('btn-fb-prev').addEventListener('click', goPreviousWord);
@@ -2848,14 +2931,6 @@ function wireEvents() {
     if (studyState.currentWord && studyState.currentWord.example) {
       pulseSpeakButton($('btn-speak-example'));
       tts.speakWord(studyState.currentWord.example, `ex_${studyState.currentWord.word_id}`, false);
-    }
-  });
-  $('study-sync-hint').addEventListener('click', () => {
-    if (store.effectiveSyncMode() === 'supabase') {
-      showToast('正在双向同步云端进度...', 'info');
-      triggerBackgroundSync(true);
-    } else {
-      switchPage('sync');
     }
   });
   $('btn-reveal-answer').addEventListener('click', toggleStudyAnswer);
@@ -2899,6 +2974,7 @@ function wireEvents() {
     toggleStudyAnswer();
   });
   attachStudyCardSwipe();
+  attachSheetDragDismiss('utility-modal', closeUtilityModal);
   attachSheetDragDismiss('quiz-modal', closeQuiz);
   attachSheetDragDismiss('studied-modal', closeStudiedModal);
   attachSheetDragDismiss('grammar-drill-modal', closeGrammarDrill);
@@ -3011,7 +3087,7 @@ function wireEvents() {
     showCurrentStudyWord(false);
     if (store.effectiveSyncMode() === 'supabase') {
       const res = await store.pushDirtyProgress();
-      $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+      setSyncIndicator(res.ok ? '已同步 (supabase)' : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
       refreshSyncView();
     }
   });
@@ -3155,7 +3231,7 @@ function wireEvents() {
     try {
       const res = await fn();
       $('sync-status-msg').textContent = res.message;
-      $('study-sync-hint').textContent = res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)';
+      setSyncIndicator(res.ok ? `已同步 (${res.mode})` : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
       showToast(res.ok ? '同步已完成' : '同步失败，已保存在本地', res.ok ? 'ok' : 'warn');
       refreshSyncView();
       if (res.ok) reconcileStudyQueueAfterPull(res);
@@ -3194,9 +3270,9 @@ function wireEvents() {
     renderStudiedList();
     if (store.effectiveSyncMode() === 'supabase') {
       $('studied-feedback').textContent = `正在将全部 ${count} 个已学词条重学状态同步到云端...`;
-      $('study-sync-hint').textContent = '同步中...';
+      setSyncIndicator('同步中...', 'syncing');
       const res = await store.pushDirtyProgress();
-      $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+      setSyncIndicator(res.ok ? '已同步 (supabase)' : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
       $('studied-feedback').textContent = res.ok
         ? `已将全部 ${count} 个已学词条加入今日重学队列并同步到云端。`
         : `本地已加入今日重学，但云端同步失败：${res.message}`;
@@ -3228,6 +3304,7 @@ function wireEvents() {
   });
   $('btn-studied-go-study').addEventListener('click', () => {
     closeStudiedModal();
+    closeUtilityModal();
     switchPage('study');
   });
 
@@ -3371,8 +3448,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell, JS module & grammar data assets
       const bustUrls = [
-        './', './index.html', './styles.css?v=32', './sw.js',
-        './js/app.js?v=32', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=33', './sw.js',
+        './js/app.js?v=33', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
         './data/grammar_cet6.json?v=31',
       ];
@@ -3391,11 +3468,22 @@ function wireEvents() {
 
   // Global keyboard shortcuts (desktop)
   document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+      e.preventDefault();
+      if (quizState.open) closeQuiz();
+      if (studiedState.open) closeStudiedModal();
+      if (gDrillState.open) closeGrammarDrill();
+      if (utilityState.open) closeUtilityModal();
+      else openUtilityModal('settings');
+      return;
+    }
+
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       if (quizState.open) closeQuiz();
       if (studiedState.open) closeStudiedModal();
       if (gDrillState.open) closeGrammarDrill();
+      if (utilityState.open) closeUtilityModal();
       switchPage('lookup');
       $('lookup-input').focus();
       $('lookup-input').select();
@@ -3409,6 +3497,11 @@ function wireEvents() {
 
     if (studiedState.open) {
       if (e.key === 'Escape') closeStudiedModal();
+      return;
+    }
+
+    if (utilityState.open) {
+      if (e.key === 'Escape') closeUtilityModal();
       return;
     }
 
@@ -3546,14 +3639,14 @@ async function init() {
 
     // Startup background bidirectional sync if Supabase configured
     if (store.effectiveSyncMode() === 'supabase') {
-      $('study-sync-hint').textContent = '同步云端进度...';
+      setSyncIndicator('同步云端进度...', 'syncing');
       store.syncBidirectional().then((res) => {
-        $('study-sync-hint').textContent = res.ok ? '已同步 (supabase)' : '同步失败(已存本地)';
+        setSyncIndicator(res.ok ? '已同步 (supabase)' : '同步失败(已存本地)', res.ok ? 'idle' : 'error');
         refreshSyncView();
         if (res.ok) reconcileStudyQueueAfterPull(res);
       });
     } else {
-      $('study-sync-hint').textContent = '本地离线模式';
+      setSyncIndicator('本地离线模式', 'idle');
     }
 
     if ('serviceWorker' in navigator) {

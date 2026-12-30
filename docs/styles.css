@@ -397,8 +397,7 @@ html, body {
   overflow: hidden;
 }
 
-.sidebar {
-  position: relative;
+.nav-dock-wrap {
   width: 72px;
   flex-shrink: 0;
   background: var(--sidebar-bg);
@@ -408,8 +407,70 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 16px 6px;
+  justify-content: space-between;
+  padding: 16px 6px 14px;
+}
+
+.sidebar {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 6px;
+}
+
+.utility-orb-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s var(--spring);
+}
+.utility-orb-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.utility-orb-btn:hover {
+  background: var(--subcard-bg);
+  color: var(--text-primary);
+}
+.utility-orb-btn:active {
+  transform: scale(0.90);
+}
+.utility-orb-btn.is-open {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.utility-sync-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.18s ease, transform 0.18s var(--spring);
+  pointer-events: none;
+}
+.utility-sync-dot.is-syncing {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--accent);
+}
+.utility-sync-dot.is-error {
+  opacity: 1;
+  transform: scale(1);
+  background: var(--forget-fg);
 }
 
 .nav-indicator {
@@ -1611,6 +1672,57 @@ button {
   color: var(--forget-fg);
   filter: brightness(0.95);
 }
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.utility-modal-card {
+  max-width: 680px;
+  max-height: 88vh;
+  max-height: 88dvh;
+}
+.utility-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.utility-pane {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.utility-pane.active {
+  display: flex;
+}
+.utility-modal-card .stat-tile,
+.utility-modal-card .section-card {
+  background: var(--subcard-bg);
+  border-color: transparent;
+  box-shadow: none;
+}
+.utility-modal-card .stat-tile-action:hover,
+.utility-modal-card .stat-tile-action:focus-visible {
+  background: var(--accent-soft);
+}
+.utility-modal-card .extra-stat-chip {
+  background: var(--subcard-bg);
+  border-color: transparent;
+}
+.utility-modal-card .flat-btn:not(.danger-btn) {
+  background: var(--card-bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.utility-modal-card .range-val-pill,
+.utility-modal-card .version-pill {
+  background: var(--card-bg);
+}
+#studied-modal {
+  z-index: 220;
+}
 .studied-modal-card {
   max-height: 88vh;
   max-height: 88dvh;
@@ -2294,11 +2406,28 @@ button {
     flex-direction: column;
     padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
   }
-  .sidebar {
+  .nav-dock-wrap {
     order: 2;
     width: calc(100% - 20px);
     max-width: 440px;
     margin: 4px auto max(10px, calc(env(safe-area-inset-bottom, 0px) - 2px));
+    padding: 0;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-right: none;
+    z-index: 20;
+  }
+  .sidebar {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    margin: 0;
     height: 58px;
     flex-shrink: 0;
     flex-direction: row;
@@ -2312,8 +2441,32 @@ button {
     box-shadow: var(--glass-dock-shadow);
     padding: 4px 5px;
     gap: 2px;
-    z-index: 20;
     touch-action: none;
+  }
+  .utility-orb-btn {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid var(--glass-dock-border);
+    background: var(--glass-dock-bg);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    backdrop-filter: blur(28px) saturate(190%);
+    box-shadow: var(--glass-dock-shadow);
+    color: var(--text-secondary);
+  }
+  .utility-orb-btn:hover {
+    background: var(--glass-dock-bg);
+    color: var(--text-primary);
+  }
+  .utility-orb-btn.is-open {
+    color: var(--accent);
+    background: var(--glass-dock-bg);
+    border-color: var(--glass-pill-border);
+  }
+  .utility-sync-dot {
+    top: 13px;
+    right: 13px;
   }
   .nav-indicator {
     border-radius: 999px;

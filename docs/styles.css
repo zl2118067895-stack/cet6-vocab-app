@@ -227,11 +227,6 @@ html, body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-@keyframes iosViewIn {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes iosCardEnter {
   from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.985); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
@@ -366,7 +361,12 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.done-check-badge.ios-done-pop {
   animation: iosDonePop 0.42s var(--spring);
+}
+.ios-reveal-once {
+  animation: iosReveal 0.22s var(--spring);
 }
 
 @keyframes iosReveal {
@@ -507,7 +507,6 @@ html, body {
 }
 .view.active {
   display: flex;
-  animation: iosViewIn 0.22s var(--spring);
 }
 
 #view-study {
@@ -762,7 +761,6 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  animation: iosReveal 0.22s var(--spring);
 }
 .meaning-text {
   width: 100%;
@@ -832,13 +830,13 @@ html, body {
   gap: 8px;
   margin-top: 4px;
 }
-.analysis-section:not(.hidden) > .sub-card {
+.analysis-section.ios-stagger-reveal > .sub-card {
   animation: iosReveal 0.26s var(--spring) both;
 }
-.analysis-section:not(.hidden) > .sub-card:nth-child(2) {
+.analysis-section.ios-stagger-reveal > .sub-card:nth-child(2) {
   animation-delay: 0.04s;
 }
-.analysis-section:not(.hidden) > .sub-card:nth-child(3) {
+.analysis-section.ios-stagger-reveal > .sub-card:nth-child(3) {
   animation-delay: 0.08s;
 }
 .rich-body {
@@ -926,7 +924,6 @@ html, body {
   color: var(--text-primary);
   text-align: center;
   word-break: break-word;
-  animation: iosReveal 0.2s var(--spring);
 }
 .anchor-card-head {
   display: flex;
@@ -984,7 +981,6 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  animation: iosReveal 0.2s var(--spring);
 }
 .anchor-input {
   padding: 8px 12px;
@@ -1012,7 +1008,6 @@ html, body {
   flex-direction: column;
   gap: 9px;
   margin-top: 4px;
-  animation: iosReveal 0.22s var(--spring);
 }
 .compare-header {
   display: flex;

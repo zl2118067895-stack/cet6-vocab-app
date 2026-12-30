@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -32,6 +32,7 @@ const anchorMgr = new AnchorManager();
 
 // Global navigation & study state
 let currentPage = 'study';
+const initializedViews = { lookup: false, confusable: false, grammar: false };
 const studyState = {
   queue: [],
   history: [], // [{ word, prevProgress, rating }]
@@ -264,6 +265,20 @@ function animateBarSwap(barId) {
   bar.classList.remove('ios-bar-enter');
   void bar.offsetWidth;
   bar.classList.add('ios-bar-enter');
+}
+
+function playRevealMotion(el, cls = 'ios-reveal-once') {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  if (cls === 'ios-stagger-reveal') {
+    if (el._staggerTimer) clearTimeout(el._staggerTimer);
+    el._staggerTimer = setTimeout(() => {
+      el.classList.remove('ios-stagger-reveal');
+      el._staggerTimer = null;
+    }, 380);
+  }
 }
 
 function popActionButton(btnId) {
@@ -962,6 +977,12 @@ function reconcileStudyQueueAfterPull(syncRes = null) {
   flushPendingCardTransition();
   const batchSize = store.settings.daily_new_limit;
 
+  // Nothing changed on cloud -> never disturb or re-animate the current study card
+  if (syncRes && !syncRes.pulled && !syncRes.removed) {
+    if (studiedState.open) renderStudiedList();
+    return;
+  }
+
   // Case 0: Cloud wipe ("清空全部进度") removed all previously synced records -> reset cleanly from word #1
   if (syncRes && syncRes.removed > 0 && Object.keys(store.progress).length === 0) {
     store.saveStudySession(null);
@@ -1128,11 +1149,15 @@ function showCurrentStudyWord(autoSpeak = true, enterDirection = 'next') {
   $('study-scroll').scrollTop = 0;
 
   if (!studyState.queue.length) {
+    const wasDoneHidden = $('study-done-card').classList.contains('hidden');
     studyState.currentWord = null;
     studyState.currentGroup = null;
     $('study-card').classList.add('hidden');
     $('study-rate-bar').classList.add('hidden');
     $('study-done-card').classList.remove('hidden');
+    if (wasDoneHidden) {
+      playRevealMotion($('study-done-card').querySelector('.done-check-badge'), 'ios-done-pop');
+    }
     updateStudyProgressBar();
     return;
   }
@@ -1241,6 +1266,7 @@ function toggleStudyAnchorCue() {
   }
   studyState.anchorCueVisible = !studyState.anchorCueVisible;
   $('study-anchor-cue').classList.toggle('hidden', !studyState.anchorCueVisible);
+  if (studyState.anchorCueVisible) playRevealMotion($('study-anchor-cue'));
 }
 
 function setAnchorTagSelection(tag) {
@@ -1262,6 +1288,7 @@ function toggleStudyAnchorEditor(forceOpen = null) {
   }
   renderStudyAnchorUI(studyState.currentWord);
   if (next) {
+    playRevealMotion($('study-anchor-editor'));
     const input = $('study-anchor-input');
     input.focus();
     input.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1295,6 +1322,10 @@ function toggleStudyAnswer() {
   $('study-analysis').classList.toggle('hidden', !studyState.answerRevealed);
   $('btn-reveal-answer').classList.toggle('hidden', studyState.answerRevealed);
   $('study-anchor-front').classList.toggle('hidden', studyState.answerRevealed);
+  if (studyState.answerRevealed) {
+    playRevealMotion($('study-answer'));
+    playRevealMotion($('study-analysis'), 'ios-stagger-reveal');
+  }
 }
 
 function toggleStudyComparePanel() {
@@ -1307,6 +1338,7 @@ function toggleStudyComparePanel() {
     ? '收起易混词对比<span class="hide-mobile"> (C)</span>'
     : '展开易混词对比<span class="hide-mobile"> (C)</span>';
   if (studyState.compareExpanded) {
+    playRevealMotion(panel);
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
@@ -1319,9 +1351,11 @@ function playStudyGroupContrast() {
   }
   if (!studyState.compareExpanded) {
     studyState.compareExpanded = true;
-    $('study-compare-panel').classList.remove('hidden');
+    const panel = $('study-compare-panel');
+    panel.classList.remove('hidden');
+    playRevealMotion(panel);
     $('btn-toggle-compare').innerHTML = '收起易混词对比<span class="hide-mobile"> (C)</span>';
-    $('study-compare-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   playConfusableGroup(studyState.currentGroup);
 }
@@ -1350,8 +1384,13 @@ function rateCurrentStudyWord(rating, { fromSwipe = false } = {}) {
     studyState.pendingRequeueWord = rating === Rating.FORGET ? current : null;
 
     // Reveal detail breakdown cleanly; keep compare_panel collapsed by default until C or P
+    const wasHidden = $('study-answer').classList.contains('hidden');
     $('study-answer').classList.remove('hidden');
     $('study-analysis').classList.remove('hidden');
+    if (wasHidden) {
+      playRevealMotion($('study-answer'));
+      playRevealMotion($('study-analysis'), 'ios-stagger-reveal');
+    }
     $('btn-reveal-answer').classList.add('hidden');
     $('study-anchor-front').classList.add('hidden');
     studyState.compareExpanded = false;
@@ -1556,6 +1595,7 @@ function toggleLookupAnchorEditor(forceOpen = null) {
   }
   renderLookupAnchorUI(lookupState.selectedWord);
   if (next) {
+    playRevealMotion($('lookup-anchor-editor'));
     const inp = $('lookup-anchor-input');
     inp.focus();
     inp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1700,8 +1740,10 @@ function selectConfusableGroup(group) {
     r.classList.toggle('active', r.dataset.confGid === group.group_id);
   });
   const panel = $('conf-compare-panel');
+  const wasHidden = panel.classList.contains('hidden');
   renderComparePanel(panel, group, null, { showQuizBtn: true });
   panel.classList.remove('hidden');
+  if (wasHidden) playRevealMotion(panel);
   $('btn-conf-collapse').classList.remove('hidden');
   $('btn-conf-single-audio').classList.remove('hidden');
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1914,10 +1956,13 @@ function refreshSyncView() {
 
   const gStats = grammar.getStats();
   const anchorCount = anchorMgr.count();
-  $('sync-extra-stats').innerHTML =
+  const extraHtml =
     `<span class="extra-stat-chip">⚓ 个人锚点 <strong>${anchorCount}</strong> 条</span>` +
     `<span class="extra-stat-chip">语法已掌握 <strong>${gStats.mastered} / ${gStats.total}</strong></span>` +
     `<span class="extra-stat-chip">已熟练词条 <strong>${st.masteredWords}</strong></span>`;
+  if ($('sync-extra-stats').innerHTML !== extraHtml) {
+    $('sync-extra-stats').innerHTML = extraHtml;
+  }
 }
 
 function disarmResetButton() {
@@ -2106,7 +2151,7 @@ function syncSearchClearButton(inputId) {
   btn.classList.toggle('hidden', !String(inp.value || '').length);
 }
 
-function populateSettingsForm() {
+function populateSettingsForm(syncThumbsNow = true) {
   const s = store.settings;
   $('set-theme').value = s.theme;
   $('set-batch').value = s.daily_new_limit;
@@ -2125,10 +2170,10 @@ function populateSettingsForm() {
   $('set-user-id').value = s.user_id;
   updateStepperBounds('set-batch');
   updateStepperBounds('set-sync-batch');
-  requestAnimationFrame(() => {
+  if (syncThumbsNow) {
     syncSegmentedControl('seg-theme', s.theme, true);
     syncSegmentedControl('seg-sync-mode', s.sync_mode, true);
-  });
+  }
 }
 
 function saveSettingsFromForm(showHint = true) {
@@ -2180,10 +2225,38 @@ function triggerBackgroundSync(force = false) {
   });
 }
 
+const TRANSIENT_VIEW_ANIM_CLASSES = [
+  'ios-reveal-once',
+  'ios-stagger-reveal',
+  'ios-done-pop',
+  'ios-card-enter',
+  'ios-card-enter-prev',
+  'ios-bar-enter',
+  'ios-pulse-forget',
+  'ios-pulse-fuzzy',
+  'ios-pop-ok',
+  'ios-shake-bad',
+  'ios-tap-spring',
+  'ios-release-pop',
+];
+
+function stripTransientAnimations(rootEl) {
+  if (!rootEl) return;
+  const sel = TRANSIENT_VIEW_ANIM_CLASSES.map((c) => `.${c}`).join(',');
+  rootEl.querySelectorAll(sel).forEach((el) => {
+    for (const cls of TRANSIENT_VIEW_ANIM_CLASSES) el.classList.remove(cls);
+  });
+}
+
 function switchPage(page) {
+  if (!page || page === currentPage) return;
   flushPendingCardTransition();
   tts.stop();
   pulseSpeakButton(null);
+
+  const prevView = document.querySelector('.view.active');
+  stripTransientAnimations(prevView);
+
   currentPage = page;
   triggerHaptic(6);
   document.querySelectorAll('.nav-btn').forEach((b) => {
@@ -2196,17 +2269,49 @@ function switchPage(page) {
     }
   });
   updateNavIndicator(false);
+
+  // Prepare incoming view BEFORE activating it so frame 1 is already complete (zero rebuild/empty flash)
+  if (page === 'lookup') {
+    if (!initializedViews.lookup) {
+      initializedViews.lookup = true;
+      refreshLookupView();
+    } else if (lookupState.selectedWord) {
+      const prog = store.getProgress(lookupState.selectedWord.word_id);
+      $('lookup-progress-pill').textContent = prog
+        ? `已复习 ${prog.repetitions} 次 · 间隔 ${prog.interval} 天 · 错题 ${prog.wrong_count} 次`
+        : '学习状态：未学';
+      renderLookupAnchorUI(lookupState.selectedWord);
+    }
+  } else if (page === 'confusable') {
+    if (!initializedViews.confusable) {
+      initializedViews.confusable = true;
+      refreshConfusableView(false, true);
+    }
+  } else if (page === 'grammar') {
+    if (!initializedViews.grammar) {
+      initializedViews.grammar = true;
+      refreshGrammarView(false);
+    } else {
+      const st = grammar.getStats();
+      $('grammar-stats').textContent = `已掌握 ${st.mastered} / ${st.total}`;
+      updateGrammarProgressBar(st);
+      updateGrammarMatchHint();
+    }
+  } else if (page === 'sync') {
+    refreshSyncView();
+  } else if (page === 'settings') {
+    populateSettingsForm(false);
+  }
+
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${page}`));
 
-  if (page === 'study') triggerBackgroundSync(false);
-  else if (page === 'lookup') refreshLookupView();
-  else if (page === 'confusable') refreshConfusableView(false, true);
-  else if (page === 'grammar') refreshGrammarView(false);
-  else if (page === 'sync') {
-    refreshSyncView();
+  // Synchronously position segmented thumbs right after view is laid out (before paint -> zero 1-frame flash)
+  if (page === 'settings') {
+    syncSegmentedControl('seg-theme', store.settings.theme, true);
+    syncSegmentedControl('seg-sync-mode', store.settings.sync_mode, true);
+  } else if (page === 'study' || page === 'sync') {
     triggerBackgroundSync(false);
   }
-  else if (page === 'settings') populateSettingsForm();
 }
 
 // --- 3.5. CET-6 GRAMMAR VIEW & DRILL ---
@@ -2686,6 +2791,8 @@ function wireEvents() {
     'ios-pulse-fuzzy',
     'ios-card-enter',
     'ios-card-enter-prev',
+    'ios-reveal-once',
+    'ios-done-pop',
   ];
   document.addEventListener('animationend', (e) => {
     const el = e.target;
@@ -2868,7 +2975,9 @@ function wireEvents() {
   $('lookup-toggle-compare').addEventListener('click', () => {
     if (!lookupState.selectedGroup) return;
     lookupState.compareExpanded = !lookupState.compareExpanded;
-    $('lookup-compare-panel').classList.toggle('hidden', !lookupState.compareExpanded);
+    const panel = $('lookup-compare-panel');
+    panel.classList.toggle('hidden', !lookupState.compareExpanded);
+    if (lookupState.compareExpanded) playRevealMotion(panel);
     $('lookup-toggle-compare').textContent = lookupState.compareExpanded ? '收起易混词对比' : '展开易混词对比';
   });
   $('lookup-add-today').addEventListener('click', async () => {
@@ -3161,6 +3270,7 @@ function wireEvents() {
       showToast(`导入成功：单词 +${merged}${extraStr}`, 'ok', 2200);
       refreshSyncView();
       reconcileStudyQueueAfterPull();
+      if (initializedViews.grammar && gMerged > 0) refreshGrammarView(false);
       if (studyState.currentWord) renderStudyAnchorUI(studyState.currentWord);
     } catch (err) {
       $('sync-status-msg').textContent = `导入失败：${err.message}`;
@@ -3261,8 +3371,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell, JS module & grammar data assets
       const bustUrls = [
-        './', './index.html', './styles.css?v=31', './sw.js',
-        './js/app.js?v=31', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=32', './sw.js',
+        './js/app.js?v=32', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
         './data/grammar_cet6.json?v=31',
       ];
@@ -3426,10 +3536,11 @@ async function init() {
     setMorphologyData(morphData);
     store.loadDataset(vocabData);
     grammar.loadDataset(grammarData);
+    updateGrammarProgressBar(grammar.getStats());
 
     reloadStudyQueue(false);
     refreshSyncView();
-    populateSettingsForm();
+    populateSettingsForm(false);
     $('loading-overlay').classList.add('hidden');
     requestAnimationFrame(() => updateNavIndicator(true));
 

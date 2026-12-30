@@ -227,7 +227,7 @@
       "quiz": [
         {
           "question": "My roommate ______ up at seven o'clock every morning.",
-          "options": ["get", "gets", "getting", "got"],
+          "options": ["get", "gets", "getting", "to get"],
           "answer": 1,
           "explain": "every morning 表示日常习惯，用一般现在时；主语 My roommate 是第三人称单数，动词加 -s 变 gets。"
         },
@@ -430,7 +430,7 @@
       "key_points": [
         "四大高频并列连词：and（并列/顺承）、but（转折）、or（选择，或在祈使句后表「否则」）、so（因果）。",
         "写作最大丢分项「逗号拼接（Comma Splice）」：如 I was tired, I kept studying. 两个完整主谓句之间只有逗号，在英语里属于严重语法错误！",
-        "学会这节后，你就完全具备进入第 11 节「定语从句 / 名词性从句 / 状语从句」的全部基础了！"
+        "学会这节后，你就完全具备进入进阶篇「定语从句 / 名词性从句 / 状语从句」的全部基础了！"
       ],
       "pitfall": {
         "wrong": "I was exhausted, I still finished today's word list.",
@@ -1148,7 +1148,7 @@
       "formula": "It is + adj. + (for sb.) to do / that...｜主语 + find / make / consider + it + adj. + to do",
       "key_points": [
         "形式主语写作神器：It is universally acknowledged that...（众所周知……）、It is essential for students to...（对学生而言……至关重要）。",
-        "形式宾语必背四动词（口诀「发觉、认为、觉得、使」）：find / think / consider / feel / make + it + 形容词 + to do。",
+        "形式宾语必背五动词（口诀「发觉、认为、考虑、觉得、使」）：find / think / consider / feel / make + it + 形容词 + to do。",
         "特别注意：形式宾语里的 it 绝对不能省略，也不能换成 this 或 that！"
       ],
       "pitfall": {

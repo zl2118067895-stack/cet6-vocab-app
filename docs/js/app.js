@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v29';
+const APP_VERSION = 'v30';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -2191,7 +2191,11 @@ function refreshGrammarView(scrollDetailToTop = false) {
   const q = String($('grammar-search').value || '').trim();
   $('grammar-match-hint').textContent = q
     ? `匹配到 ${grammarState.filtered.length} 个语法知识点`
-    : `共 ${grammarState.filtered.length} 个六级高频语法点（点击查看口诀与随堂 2 题）`;
+    : grammar.filter === 'basic'
+      ? `零基础入门阶梯（共 ${grammarState.filtered.length} 节，建议按顺序学完再进六级从句）`
+      : grammar.filter === 'all'
+        ? `共 ${grammarState.filtered.length} 节（1–10 为零基础入门，11–28 为六级进阶）`
+        : `当前分类共 ${grammarState.filtered.length} 节（点击查看口诀与随堂 2 题）`;
 
   const listEl = $('grammar-list');
   if (!grammarState.filtered.length) {
@@ -2242,7 +2246,9 @@ function renderGrammarDetail(scrollTop = false) {
   const idx = grammarState.filtered.findIndex((t) => t.id === topic.id);
   const mastered = grammar.isMastered(topic.id);
 
-  $('grammar-badge').textContent = topic.badge || '六级核心';
+  const gBadge = $('grammar-badge');
+  gBadge.textContent = topic.badge || '六级核心';
+  gBadge.className = `type-pill ${topic.category === 'basic' ? 'type-visual' : 'type-phonetic'}`;
   $('grammar-title').textContent = topic.title;
   const masterBtn = $('btn-grammar-master');
   masterBtn.textContent = mastered ? '✓ 已掌握' : '标记已掌握';
@@ -3091,11 +3097,12 @@ function wireEvents() {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.unregister()));
       }
-      // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
+      // Force browser HTTP disk cache to revalidate all shell, JS module & grammar data assets
       const bustUrls = [
-        './', './index.html', './styles.css?v=29', './sw.js',
-        './js/app.js?v=29', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=30', './sw.js',
+        './js/app.js?v=30', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
+        './data/grammar_cet6.json?v=30',
       ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
     } catch (_) {}
@@ -3239,7 +3246,7 @@ async function init() {
     const [vocabResp, morphResp, grammarResp] = await Promise.all([
       fetch('./data/cet6_full.json'),
       fetch('./data/morphology_curated.json'),
-      fetch('./data/grammar_cet6.json').catch(() => null),
+      fetch('./data/grammar_cet6.json?v=30').catch(() => null),
     ]);
     if (!vocabResp.ok) throw new Error(`词库加载失败 (HTTP ${vocabResp.status})`);
     const [vocabData, morphData, grammarData] = await Promise.all([

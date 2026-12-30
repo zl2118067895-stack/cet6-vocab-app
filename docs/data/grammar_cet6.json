@@ -1,13 +1,474 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "categories": [
     { "id": "all", "label": "全部" },
+    { "id": "basic", "label": "基础入门" },
     { "id": "clause", "label": "从句拆解" },
     { "id": "verb", "label": "动词与非谓语" },
     { "id": "structure", "label": "特殊句式" },
     { "id": "writing", "label": "写作翻译" }
   ],
   "topics": [
+    {
+      "id": "g_basic_pos",
+      "category": "basic",
+      "title": "词性入门：名 / 动 / 形 / 副 各自管什么",
+      "badge": "零基础必看",
+      "tldr": "学语法前先分清 4 个最核心词性：名词是「人或物」，动词是「动作」，形容词专门修饰「名词」，副词专门修饰「动词或形容词」。",
+      "formula": "形容词 + 名词（a good plan）｜动词 + 副词（speak well）｜副词 + 形容词（very easy）",
+      "key_points": [
+        "名词（n.）：人、东西、抽象概念（student, book, advice），常放在句首当主角（主语）或动作后面当对象（宾语）。",
+        "动词（v.）：表示动作或状态（study, run, is），是整个英语句子的心脏。",
+        "形容词（adj.）只管修饰名词（如 careful plan）；副词（adv.，很多带 -ly）管修饰动词、形容词或整句话（如 speak clearly, very important）。"
+      ],
+      "pitfall": {
+        "wrong": "She speaks English very good.",
+        "right": "She speaks English very well.",
+        "note": "这里要修饰动词 speaks（说得好），必须用副词 well，不能用形容词 good！"
+      },
+      "examples": [
+        {
+          "en": "A [[careful]] student checks every answer [[carefully]].",
+          "cn": "细心的学生会仔细检查每一道答案。",
+          "note": "careful（形容词）修饰名词 student；carefully（副词）修饰动词 checks。"
+        },
+        {
+          "en": "Daily reading is [[extremely helpful]] for building vocabulary.",
+          "cn": "每天阅读对积累词汇极其有帮助。",
+          "note": "副词 extremely 修饰形容词 helpful。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "She speaks English very ______ because she practices every day.",
+          "options": ["good", "well", "nice", "careful"],
+          "answer": 1,
+          "explain": "空格修饰前面的动词 speaks，需要用副词 well，其余三项都是形容词。"
+        },
+        {
+          "question": "We need to make a ______ decision before the deadline.",
+          "options": ["carefully", "careful", "carefulness", "care"],
+          "answer": 1,
+          "explain": "空格修饰后面的名词 decision（决定），必须用形容词 careful。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_5_patterns",
+      "category": "basic",
+      "title": "英语句子骨架：5 大基本句型",
+      "badge": "零基础必看",
+      "tldr": "再长的六级长难句，骨架都逃不出 5 种基本拼法；牢记一条铁律：一个简单句必须「有且只有 1 个」核心谓语动词。",
+      "formula": "① 主+谓｜② 主+谓+宾｜③ 主+系+表｜④ 主+谓+人+物（双宾）｜⑤ 主+谓+宾+补",
+      "key_points": [
+        "① 主+谓（The sun rises.）；② 主+谓+宾（I love coffee.）；③ 主+系+表（She is happy. / The plan sounds great.）——这三种占日常英语 80%！",
+        "④ 双宾语（give / tell / show + 人 + 物）：My friend sent me a message.",
+        "⑤ 宾语补足语（make / keep / find + 宾语 + 形容词或状态）：The news made everyone excited. 切记中文「我非常喜欢」在英语里是 I like ... very much，不能说 I very like！"
+      ],
+      "pitfall": {
+        "wrong": "He a hardworking student, and he very likes music.",
+        "right": "He is a hardworking student, and he likes music very much.",
+        "note": "前半句缺谓语动词（必须补系动词 is）；英语里表示「非常喜欢」把 very much 放句尾，不能放动词前面。"
+      },
+      "examples": [
+        {
+          "en": "Regular exercise [[keeps]] [[your mind]] [[sharp]].",
+          "cn": "规律运动让你的头脑保持敏锐。",
+          "note": "主语 + 谓语 keeps + 宾语 your mind + 宾补 sharp（形容词补充说明宾语状态）。"
+        },
+        {
+          "en": "The librarian [[lent]] [[me]] [[two grammar books]].",
+          "cn": "图书管理员借给了我两本语法书。",
+          "note": "主 + 谓 + 间接宾语（人 me）+ 直接宾语（物 two grammar books）。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "以下哪一句语法完全正确？",
+          "options": [
+            "I very like reading English novels.",
+            "She a hardworking university student.",
+            "The news made everyone excited.",
+            "He swimming in the pool now."
+          ],
+          "answer": 2,
+          "explain": "C 项是标准「主+谓+宾+宾补」结构；A 项 very 不能直接修饰动词 like；B、D 两项都缺少核心系动词 is。"
+        },
+        {
+          "question": "句子 'My teacher gave me a useful book.' 属于哪种基本句型？",
+          "options": [
+            "主语 + 谓语",
+            "主语 + 系动词 + 表语",
+            "主语 + 谓语 + 间接宾语 + 直接宾语（双宾语）",
+            "主语 + 谓语 + 宾语"
+          ],
+          "answer": 2,
+          "explain": "动词 gave 后面同时接了人（me，间接宾语）和物（a useful book，直接宾语），属于双宾语结构。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_be_do_verbs",
+      "category": "basic",
+      "title": "动词分工：be 动词 vs 实义动词 vs 情态动词",
+      "badge": "零基础必看",
+      "tldr": "新手最容易犯的错就是乱加 am / is / are！记住：be 动词表「是/在/处于状态」，实义动词表「具体动作」，两者原形绝对不能直接黏在一起。",
+      "formula": "be (am/is/are/was/were) + 名词/形容词/doing/done｜情态动词 (can/will/must/should) + 动词原形",
+      "key_points": [
+        "什么时候用 be 动词？句子里「没有具体动作」、只表达「是什么 / 怎么样 / 在哪里」时用 be（如 I am tired. / She is a nurse.）。",
+        "什么时候不能加 be？当句子里已经有具体动作词（agree, like, want, go）时，直接用动作词即可，千万别写成 I am agree 或 I am go！",
+        "情态动词（can / could / will / would / should / must / may）永远不随人称加 -s，而且后面必须跟「动词原形」。"
+      ],
+      "pitfall": {
+        "wrong": "I am agree with your plan.",
+        "right": "I agree with your plan.",
+        "note": "agree 本身就是实义动词（同意），前面绝不能多加 am！"
+      },
+      "examples": [
+        {
+          "en": "Every learner [[can improve]] steadily with daily review.",
+          "cn": "每位学习者通过每天复习都能稳步提高。",
+          "note": "情态动词 can 后面直接接动词原形 improve，不加 -s 也不加 to。"
+        },
+        {
+          "en": "The instructions [[are]] clear, so everyone [[understands]] them quickly.",
+          "cn": "说明很清晰，所以大家很快都看懂了。",
+          "note": "前半句无具体动作，用 are 配形容词 clear；后半句有实义动词 understands，不加 be。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "I completely ______ with your suggestion on saving energy.",
+          "options": ["am agree", "agree", "is agree", "agreeing"],
+          "answer": 1,
+          "explain": "agree 是实义动词，直接作谓语即可，不能在前面加 am / is，也不能单用 agreeing。"
+        },
+        {
+          "question": "The library ______ very quiet early in the morning.",
+          "options": ["does", "is", "has", "are"],
+          "answer": 1,
+          "explain": "quiet 是形容词，句子缺少系动词连接主语 The library（单数）和表语 quiet，选 is。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_neg_question",
+      "category": "basic",
+      "title": "否定句与疑问句：助动词 do / does / did 照妖镜",
+      "badge": "基础必备",
+      "tldr": "变否定或提问题分两种：句中有 be 或情态动词直接用它们；如果是普通动作词，必须请出「do / does / did」，而且它一出场，后面的动词必须立刻变回原形！",
+      "formula": "一般现在否定/疑问：don't / doesn't + 原形｜一般过去否定/疑问：didn't + 原形",
+      "key_points": [
+        "有 be（am/is/are/was/were）或情态动词（can/will/should）：变否定在它们后面直接加 not；变疑问把它们直接提到主语前面。",
+        "只有普通动作词时：现在时用 do（三单用 does），过去时统一用 did。",
+        "照妖镜铁律：一旦用了 doesn't / didn't / Does / Did，后面的实义动词必须「去掉 -s 或过去式」，立刻恢复动词原形！"
+      ],
+      "pitfall": {
+        "wrong": "Did she went to the library yesterday?",
+        "right": "Did she go to the library yesterday?",
+        "note": "Did 已经承担了过去时任务，后面的动词必须还原为原形 go，不能再用过去式 went！"
+      },
+      "examples": [
+        {
+          "en": "He [[doesn't drink]] coffee at night because it keeps him awake.",
+          "cn": "他晚上不喝咖啡，因为会让他睡不着。",
+          "note": "三单否定用 doesn't，后面动词 drink 必须还原为原形（不加 -s）。"
+        },
+        {
+          "en": "[[Did]] you [[remember]] to save your study progress?",
+          "cn": "你记得保存你的学习进度了吗？",
+          "note": "过去时疑问用 Did 放句首，后面动词 remember 保持原形。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "______ you finish the listening practice last night?",
+          "options": ["Do", "Are", "Did", "Were"],
+          "answer": 2,
+          "explain": "last night 表示过去时间，且句中已有实义动词原形 finish，变疑问句必须请出过去助动词 Did。"
+        },
+        {
+          "question": "He didn't ______ the email because his phone was off.",
+          "options": ["saw", "sees", "seeing", "see"],
+          "answer": 3,
+          "explain": "助动词 didn't 就像照妖镜，后面的实义动词必须恢复原形 see。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_5_tenses",
+      "category": "basic",
+      "title": "5 大基础时态：现在 / 过去 / 将来 / 进行",
+      "badge": "基础必考",
+      "tldr": "英语把时间变化直接写在「动词长相」上：先掌握最常用的 5 种基础时态，日常阅读和写作就能看懂 90% 的句子。",
+      "formula": "一般现在(do/does)｜一般过去(did)｜一般将来(will do)｜现在进行(am/is/are doing)｜过去进行(was/were doing)",
+      "key_points": [
+        "一般现在时（习惯/事实）：主语是 he / she / it 或单数名词时，动词末尾必须加 -s / -es（三单规则，如 He studies hard.）。",
+        "一般过去时（过去已发生）：标志词 yesterday / last week / in 2022，动词变过去式（规则加 -ed，不规则单独记如 go→went）。",
+        "一般将来时（will + 动词原形 / be going to + 动词原形）；进行时（be + doing）必须有 be 动词，绝不能漏掉 be 只写 He running！"
+      ],
+      "pitfall": {
+        "wrong": "He go to the library every morning, and now he reading a book.",
+        "right": "He goes to the library every morning, and now he is reading a book.",
+        "note": "every morning 用一般现在时且主语 He 为三单，go→goes；now 表正在进行，不能漏掉 is。"
+      },
+      "examples": [
+        {
+          "en": "Water [[boils]] at 100 degrees Celsius, and it [[freezes]] at zero.",
+          "cn": "水在 100 摄氏度沸腾，在 0 度结冰。",
+          "note": "客观真理用一般现在时；不可数名词 Water 视为单数，动词加 -s。"
+        },
+        {
+          "en": "At 8 p.m. yesterday, I [[was reviewing]] confusable words.",
+          "cn": "昨晚八点时，我正在复习易混词。",
+          "note": "过去某个具体时刻正在做 → 过去进行时 was/were + doing。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "My roommate ______ up at seven o'clock every morning.",
+          "options": ["get", "gets", "getting", "got"],
+          "answer": 1,
+          "explain": "every morning 表示日常习惯，用一般现在时；主语 My roommate 是第三人称单数，动词加 -s 变 gets。"
+        },
+        {
+          "question": "Look! The students ______ for the upcoming CET-6 exam in the classroom.",
+          "options": ["prepare", "prepared", "are preparing", "prepares"],
+          "answer": 2,
+          "explain": "Look! 提示动作正在发生，且主语 The students 是复数，用现在进行时 are preparing。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_nouns_articles",
+      "category": "basic",
+      "title": "名词单复数 & 冠词 a / an / the",
+      "badge": "基础必考",
+      "tldr": "英语可数名词单数不能「光着身子裸奔」，前面要戴帽子（a/an/the/my）或变复数；同时记住几个常见不可数名词千万别乱加 -s。",
+      "formula": "首次泛指用 a / an（看读音！）｜双方特指用 the｜不可数名词（advice/information/news）不加 a/an 也不加 -s",
+      "key_points": [
+        "a 还是 an 只看后面单词的「第一个音素」是不是元音音素，不看拼写字母！例如：an hour（h 不发音）、an umbrella，但 a university（读 /juː/ 辅音开头）。",
+        "the 表「特指」：双方都知道的那个、前文刚提过的、独一无二的（the sun / the Internet）以及最高级前（the best）。",
+        "高频不可数陷阱词：advice（建议）、information（信息）、news（消息）、equipment（设备）、furniture（家具）、progress（进步）——一律不能加 -s，也不能说 an advice，要说 a piece of advice！"
+      ],
+      "pitfall": {
+        "wrong": "She gave me many useful advices on university life.",
+        "right": "She gave me much useful advice on university life.",
+        "note": "advice 是不可数名词，绝不能加 -s，也不能用 many 修饰，应改为 much / a lot of / some advice。"
+      },
+      "examples": [
+        {
+          "en": "He is [[a university]] student who studies for [[an hour]] before breakfast.",
+          "cn": "他是一名大学生，每天早饭前学习一小时。",
+          "note": "university 以辅音音素 /j/ 开头用 a；hour 的 h 不发音以元音开头用 an。"
+        },
+        {
+          "en": "I bought [[a]] notebook yesterday, and [[the]] notebook is already half full.",
+          "cn": "我昨天买了一个笔记本，现在那个笔记本已经写满一半了。",
+          "note": "第一次提到泛指用 a，第二次再提特指「刚才那个」用 the。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "It takes about ______ hour to walk from the campus to the train station.",
+          "options": ["a", "an", "the", "不填"],
+          "answer": 1,
+          "explain": "hour 首字母 h 不发音，以元音音素 /aʊ/ 开头，泛指「一小时」必须用 an。"
+        },
+        {
+          "question": "Can you give me some ______ on how to improve my writing?",
+          "options": ["advices", "advice", "an advice", "many advices"],
+          "answer": 1,
+          "explain": "advice 是高频不可数名词，没有复数形式 advices，也不能直接加 an。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_pronouns",
+      "category": "basic",
+      "title": "代词全家桶：I / me / my / mine / myself",
+      "badge": "基础必备",
+      "tldr": "代词形态跟着「位置」变：放动词前面干活用主格（I），放动词或介词后面挨打用宾格（me），修饰名词用 my，单独顶替名词用 mine。",
+      "formula": "主格(I/he/they) + 动词 + 宾格(me/him/them)｜my + 名词 = mine｜主宾同人用 -self",
+      "key_points": [
+        "介词（for / with / between / to / about）后面一律跟「宾格」，哪怕前面有 and 也要用宾格（between you and me，不能用 I！）。",
+        "形容词性物主代词（my / your / her / their）后面必须跟名词；名词性物主代词（mine / yours / hers / theirs）已经包含名词，后面不能再跟名词。",
+        "反身代词（myself / yourself / themselves）：当主语和宾语是同一个人时使用（如 teach oneself 自学、enjoy oneself 玩得开心）。"
+      ],
+      "pitfall": {
+        "wrong": "Between you and I, this mock test is harder than mine book.",
+        "right": "Between you and me, this mock test is harder than my book.",
+        "note": "介词 between 后用宾格 me；名词 book 前面必须用形容词性物主代词 my，不能用 mine。"
+      },
+      "examples": [
+        {
+          "en": "She taught [[herself]] how to organize notes efficiently.",
+          "cn": "她自学了如何高效地整理笔记。",
+          "note": "主语 She 和动作对象是同一人，用反身代词 herself。"
+        },
+        {
+          "en": "Our classroom is on the second floor, while [[theirs]] is on the fourth.",
+          "cn": "我们的教室在二楼，而他们的在四楼。",
+          "note": "theirs = their classroom，后面不再重复名词。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "This dictionary belongs to ______; please return it after class.",
+          "options": ["I", "my", "me", "mine"],
+          "answer": 2,
+          "explain": "介词 to 后面作宾语必须使用人称代词宾格 me。"
+        },
+        {
+          "question": "Your phone is on the table, and ______ is in my backpack.",
+          "options": ["my", "me", "mine", "I"],
+          "answer": 2,
+          "explain": "空格处相当于 my phone（后面没有名词），作主语要用名词性物主代词 mine。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_adj_adv_comp",
+      "category": "basic",
+      "title": "形容词 vs 副词 & 比较级基础",
+      "badge": "基础必考",
+      "tldr": "感官系动词（look / sound / feel / taste / smell）后面要接形容词不是副词；-ed 形容人的感受，-ing 形容事物的特点；比较级千万别把 more 和 -er 叠着用！",
+      "formula": "感官动词 + 形容词｜人用 -ed / 物用 -ing｜短词加 -er（easier），长词前加 more（more useful）",
+      "key_points": [
+        "常见系动词（be / become / get / feel / look / sound / taste / seem）后面要接「形容词」而不是副词（例如 feel nervous, sound reasonable）。",
+        "-ed vs -ing 速记：interested / excited / surprised / tired 用来描述「人自己的感受」；interesting / exciting / surprising / tiring 用来描述「让人产生这种感觉的事物」。",
+        "比较级铁律：短词变 -er（fast→faster, easy→easier），多音节长词用 more + 原级（more important）；绝对不能写 more easier 或 more faster！修饰比较级用 much / a lot，别用 very。"
+      ],
+      "pitfall": {
+        "wrong": "The lecture sounds very interestingly, and it is more easier than I thought.",
+        "right": "The lecture sounds very interesting, and it is much easier than I thought.",
+        "note": "sound 是系动词，修饰讲座事物本身用形容词 interesting；easier 已经是比较级，前面不能加 more，加强语气用 much。"
+      },
+      "examples": [
+        {
+          "en": "The students felt [[excited]] after hearing the [[exciting]] news.",
+          "cn": "听到这个令人兴奋的消息后，学生们感到很兴奋。",
+          "note": "感官动词 felt 后接形容词 excited（描述人）；exciting 修饰事物 news。"
+        },
+        {
+          "en": "Learning words in context is [[much more effective]] than memorizing a bare list.",
+          "cn": "在语境中背词比死记硬背单词表有效得多。",
+          "note": "多音节形容词 effective 的比较级是 more effective，前面用 much 加强程度。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "The documentary about space exploration is really ______, and all of us are ______ in it.",
+          "options": [
+            "interested; interesting",
+            "interesting; interested",
+            "interestingly; interested",
+            "interesting; interesting"
+          ],
+          "answer": 1,
+          "explain": "第一空修饰事物 documentary（纪录片令人感兴趣）用 interesting；第二空修饰人 all of us（感到感兴趣）用 interested。"
+        },
+        {
+          "question": "This grammar explanation is much ______ to understand than the textbook.",
+          "options": ["more easier", "easy", "easier", "easiest"],
+          "answer": 2,
+          "explain": "句中有 than 表两者比较，easy 的比较级直接变 y 为 i 加 -er（easier），绝不能再叠加 more。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_prepositions",
+      "category": "basic",
+      "title": "高频介词（in / on / at）与 There be 句型",
+      "badge": "基础必考",
+      "tldr": "时间地点记一句顺口溜「in 大、on 天、at 点」；表达「某处有某物」永远用 There is / There are，绝不能按中文直译写成 There have！",
+      "formula": "in(年/月/季/城市)｜on(具体某天/表面)｜at(时刻/小地点)｜There is + 单数/不可数｜There are + 复数",
+      "key_points": [
+        "时间介词口诀：大于一天用 in（in 2026 / in May / in winter / in the morning）；具体某一天或某天早晚用 on（on Monday / on June 1st / on Friday night）；精准时刻用 at（at 7:30 / at noon / at night）。",
+        "表示「持续多久」用 for + 一段时间（for two hours），表示「自从某起点至今」用 since + 时间点（since 2023）。",
+        "There be 句型只管「存在（有）」，have 管「某人拥有」：所以「桌上有一本书」是 There is a book on the desk，绝对不能说 There have a book！"
+      ],
+      "pitfall": {
+        "wrong": "There have many students studying in the library at Sunday morning.",
+        "right": "There are many students studying in the library on Sunday morning.",
+        "note": "「某处有」只能用 There is/are（绝不能用 There have）；具体某一天的早晨（Sunday morning）要用介词 on。"
+      },
+      "examples": [
+        {
+          "en": "The CET-6 exam usually takes place [[in]] June and December, [[on]] a Saturday afternoon.",
+          "cn": "六级考试通常在六月和十二月的一个周六下午举行。",
+          "note": "月份用 in，具体某一天的下午（a Saturday afternoon）用 on。"
+        },
+        {
+          "en": "[[There is]] plenty of free study material online, and [[there are]] also practice tests.",
+          "cn": "网上有大量免费学习资料，也有练习题。",
+          "note": "material 不可数用 There is；practice tests 复数用 There are。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "The English corner starts ______ 7:00 p.m. ______ Friday evening.",
+          "options": ["in; on", "at; on", "on; in", "at; in"],
+          "answer": 1,
+          "explain": "具体时刻 7:00 p.m. 用 at；具体某一天的晚上 Friday evening 用 on。"
+        },
+        {
+          "question": "______ a new coffee shop across from the university gate.",
+          "options": ["There have", "There are", "There is", "It have"],
+          "answer": 2,
+          "explain": "表达「某处有」用 There be 句型（不能用 There have），后面的 a new coffee shop 为单数，选 There is。"
+        }
+      ]
+    },
+    {
+      "id": "g_basic_connect_sentences",
+      "category": "basic",
+      "title": "怎么连接两句话：并列句 & 拒绝「逗号拼接」",
+      "badge": "衔接六级",
+      "tldr": "中文习惯用逗号一逗到底，但英语铁律是：逗号不能单独连接两个完整句子！想把两句话连起来，要么加并列连词（and/but/or/so），要么改成从句。",
+      "formula": "完整句 1 + , and / but / or / so + 完整句 2（不能只打逗号！）",
+      "key_points": [
+        "四大高频并列连词：and（并列/顺承）、but（转折）、or（选择，或在祈使句后表「否则」）、so（因果）。",
+        "写作最大丢分项「逗号拼接（Comma Splice）」：如 I was tired, I kept studying. 两个完整主谓句之间只有逗号，在英语里属于严重语法错误！",
+        "学会这节后，你就完全具备进入第 11 节「定语从句 / 名词性从句 / 状语从句」的全部基础了！"
+      ],
+      "pitfall": {
+        "wrong": "I was exhausted, I still finished today's word list.",
+        "right": "I was exhausted, but I still finished today's word list.",
+        "note": "两个完整句子之间不能只放逗号！加上转折连词 but（或把逗号改为句号/分号）才合乎英语语法。"
+      },
+      "examples": [
+        {
+          "en": "Review ten words every morning, [[and]] you will see huge progress in a month.",
+          "cn": "每天早上复习十个词，一个月后你会看到巨大进步。",
+          "note": "祈使句 + and + 陈述句，表示「只要做到……就会……」。"
+        },
+        {
+          "en": "The article looked difficult at first, [[but]] its main idea was actually quite clear.",
+          "cn": "这篇文章起初看起来很难，但它的主旨其实很清晰。",
+          "note": "逗号 + but 正确连接两个完整分句。"
+        }
+      ],
+      "quiz": [
+        {
+          "question": "以下哪一句正确连接了两个完整分句（没有犯「逗号拼接」错误）？",
+          "options": [
+            "It rained heavily, we stayed indoors.",
+            "It rained heavily, so we stayed indoors.",
+            "Because it rained heavily, so we stayed indoors.",
+            "It rained heavily we stayed indoors."
+          ],
+          "answer": 1,
+          "explain": "B 项用「逗号 + so」正确连接两句；A、D 缺少连词；C 项 because 和 so 不能同时使用。"
+        },
+        {
+          "question": "Hurry up, ______ we will miss the last shuttle bus.",
+          "options": ["and", "but", "or", "so"],
+          "answer": 2,
+          "explain": "祈使句 + or + 陈述句表示「快点，否则就会错过末班车」，填 or。"
+        }
+      ]
+    },
     {
       "id": "g_relative_clause",
       "category": "clause",

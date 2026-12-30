@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=33" />
+  <link rel="stylesheet" href="./styles.css?v=34" />
 </head>
 <body>
   <div id="ios-toast" class="ios-toast hidden" role="status" aria-live="polite"></div>
@@ -53,11 +53,11 @@
           <span>语法</span>
         </button>
       </nav>
-      <button id="btn-utility-menu" type="button" class="utility-orb-btn" title="同步与设置 (Ctrl+,)" aria-label="同步与设置">
+      <button id="btn-utility-menu" type="button" class="utility-orb-btn" data-open-utility title="同步与设置 (Ctrl+,)" aria-label="同步与设置">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>
         </svg>
-        <span id="utility-sync-dot" class="utility-sync-dot" aria-hidden="true"></span>
+        <span class="utility-sync-dot" aria-hidden="true"></span>
       </button>
     </div>
 
@@ -69,8 +69,14 @@
           <div class="study-meta">
             <div class="study-meta-left">
               <button id="btn-prev-top" class="ghost-btn" disabled title="返回上一词 (← / Backspace)">← 上一词</button>
+              <span id="study-progress-text" class="subtle-text">已完成 0 · 剩余 0 词</span>
             </div>
-            <span id="study-progress-text" class="subtle-text">已完成 0 · 剩余 0 词</span>
+            <button type="button" class="mobile-more-btn" data-open-utility title="同步与设置" aria-label="同步与设置">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>
+              </svg>
+              <span class="utility-sync-dot" aria-hidden="true"></span>
+            </button>
           </div>
         </div>
 
@@ -184,6 +190,12 @@
       <section id="view-lookup" class="view">
         <div class="view-header">
           <h1 class="page-title">查词</h1>
+          <button type="button" class="mobile-more-btn" data-open-utility title="同步与设置" aria-label="同步与设置">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>
+            </svg>
+            <span class="utility-sync-dot" aria-hidden="true"></span>
+          </button>
         </div>
 
         <div class="search-field">
@@ -267,9 +279,17 @@
       <!-- 3. CONFUSABLE NOTEBOOK VIEW -->
       <section id="view-confusable" class="view">
         <div class="view-header">
-          <div class="header-title-group">
-            <h1 class="page-title">易混词本</h1>
-            <span id="conf-count" class="muted-text"></span>
+          <div class="conf-title-row">
+            <div class="header-title-group">
+              <h1 class="page-title">易混词本</h1>
+              <span id="conf-count" class="muted-text"></span>
+            </div>
+            <button type="button" class="mobile-more-btn" data-open-utility title="同步与设置" aria-label="同步与设置">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>
+              </svg>
+              <span class="utility-sync-dot" aria-hidden="true"></span>
+            </button>
           </div>
           <div class="header-actions">
             <button id="btn-quiz-cloze" class="flat-btn">语境填空测验</button>
@@ -310,7 +330,13 @@
             <span id="grammar-stats" class="muted-text">已掌握 0 / 28</span>
           </div>
           <div class="header-actions">
-            <button id="btn-grammar-drill" class="primary-btn">语法综合小测</button>
+            <button id="btn-grammar-drill" class="primary-btn">语法<span class="hide-mobile">综合</span>小测</button>
+            <button type="button" class="mobile-more-btn" data-open-utility title="同步与设置" aria-label="同步与设置">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/>
+              </svg>
+              <span class="utility-sync-dot" aria-hidden="true"></span>
+            </button>
           </div>
         </div>
         <div class="thin-progress"><div id="grammar-progress-fill" class="thin-progress-fill"></div></div>
@@ -540,7 +566,7 @@
 
         <div class="save-bar">
           <div class="save-bar-left">
-            <span id="app-version-tag" class="version-pill">v33</span>
+            <span id="app-version-tag" class="version-pill">v34</span>
             <span id="settings-hint" class="muted-text"></span>
           </div>
           <div class="btn-row">
@@ -653,6 +679,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=33"></script>
+  <script type="module" src="./js/app.js?v=34"></script>
 </body>
 </html>

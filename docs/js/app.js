@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v33';
+const APP_VERSION = 'v34';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -109,11 +109,10 @@ const $ = (id) => document.getElementById(id);
 function setSyncIndicator(text, state = 'idle') {
   const pill = $('study-sync-hint');
   if (pill) pill.textContent = text;
-  const dot = $('utility-sync-dot');
-  if (dot) {
+  document.querySelectorAll('.utility-sync-dot').forEach((dot) => {
     dot.classList.toggle('is-syncing', state === 'syncing');
     dot.classList.toggle('is-error', state === 'error');
-  }
+  });
 }
 
 function formatFriendlyTime(raw) {
@@ -2251,6 +2250,8 @@ function setUtilityTab(tab = 'sync', immediate = false) {
   utilityState.tab = next;
   $('utility-pane-sync').classList.toggle('active', next === 'sync');
   $('utility-pane-settings').classList.toggle('active', next === 'settings');
+  const card = $('utility-modal').querySelector('.utility-modal-card');
+  if (card) card.scrollTop = 0;
   syncSegmentedControl('seg-utility-tab', next, immediate);
   if (next === 'sync') {
     refreshSyncView();
@@ -2275,7 +2276,9 @@ function openUtilityModal(tab = null) {
   $('utility-pane-sync').classList.toggle('active', targetTab === 'sync');
   $('utility-pane-settings').classList.toggle('active', targetTab === 'settings');
   $('utility-modal').classList.remove('hidden');
-  $('btn-utility-menu').classList.add('is-open');
+  const card = $('utility-modal').querySelector('.utility-modal-card');
+  if (card) card.scrollTop = 0;
+  document.querySelectorAll('[data-open-utility]').forEach((b) => b.classList.add('is-open'));
   syncSegmentedControl('seg-utility-tab', targetTab, true);
   if (targetTab === 'settings') {
     syncSegmentedControl('seg-theme', store.settings.theme, true);
@@ -2288,7 +2291,7 @@ function openUtilityModal(tab = null) {
 function closeUtilityModal() {
   utilityState.open = false;
   $('utility-modal').classList.add('hidden');
-  $('btn-utility-menu').classList.remove('is-open');
+  document.querySelectorAll('[data-open-utility]').forEach((b) => b.classList.remove('is-open'));
 }
 
 const TRANSIENT_VIEW_ANIM_CLASSES = [
@@ -2900,14 +2903,13 @@ function wireEvents() {
     btn.addEventListener('click', () => switchPage(btn.dataset.page));
   });
 
-  // Utility Sheet (Sync & Settings) controls
-  const utilBtn = $('btn-utility-menu');
-  if (utilBtn) {
-    utilBtn.addEventListener('click', () => {
+  // Utility Sheet (Sync & Settings) controls — desktop sidebar orb + mobile top-right buttons
+  document.querySelectorAll('[data-open-utility]').forEach((btn) => {
+    btn.addEventListener('click', () => {
       if (utilityState.open) closeUtilityModal();
       else openUtilityModal();
     });
-  }
+  });
   const utilClose = $('utility-close');
   if (utilClose) utilClose.addEventListener('click', closeUtilityModal);
   const utilModal = $('utility-modal');
@@ -3455,8 +3457,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell, JS module & grammar data assets
       const bustUrls = [
-        './', './index.html', './styles.css?v=33', './sw.js',
-        './js/app.js?v=33', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=34', './sw.js',
+        './js/app.js?v=34', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
         './data/grammar_cet6.json?v=31',
       ];
@@ -3618,10 +3620,10 @@ function wireEvents() {
 // --- Bootstrap ---
 async function init() {
   // Auto-recover if browser served stale cached index.html alongside newer app.js
-  if (!$('btn-utility-menu') || !$('utility-modal')) {
+  if (!$('utility-modal') || !document.querySelector('.mobile-more-btn')) {
     try {
-      if (!sessionStorage.getItem('cet6_html_bust_v33')) {
-        sessionStorage.setItem('cet6_html_bust_v33', '1');
+      if (!sessionStorage.getItem('cet6_html_bust_v34')) {
+        sessionStorage.setItem('cet6_html_bust_v34', '1');
         if ('caches' in window) {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k)));

@@ -2229,7 +2229,10 @@ button {
   flex-shrink: 0;
 }
 .quiz-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.quiz-top-right { display: flex; align-items: center; gap: 8px; }
+.modal-card .quiz-top { flex-wrap: nowrap; align-items: flex-start; gap: 10px; }
+.modal-card .header-title-group { flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+.modal-card .quiz-top > .ghost-btn { flex-shrink: 0; }
+.quiz-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .quiz-prompt-box { padding: 16px 18px; gap: 8px; }
 .quiz-prompt-head { display: flex; align-items: center; justify-content: space-between; }
 .quiz-prompt-text { font-size: 17px; line-height: 1.5; }

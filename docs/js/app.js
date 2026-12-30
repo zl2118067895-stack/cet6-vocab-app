@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v26';
+const APP_VERSION = 'v27';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -3086,8 +3086,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
       const bustUrls = [
-        './', './index.html', './styles.css?v=26', './sw.js',
-        './js/app.js?v=26', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=27', './sw.js',
+        './js/app.js?v=27', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
       ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));

@@ -22,7 +22,7 @@ import { parseTsMs, previewIntervals, Rating } from './sm2.js';
 import { localDateKey, VocabStore } from './store.js';
 import { WebTTSEngine } from './tts.js';
 
-const APP_VERSION = 'v25';
+const APP_VERSION = 'v26';
 const TYPE_LABELS = { visual: '形近', phonetic: '音近', both: '形音俱近' };
 
 const store = new VocabStore();
@@ -2024,6 +2024,56 @@ function updateRangeVisual(el) {
   el.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--switch-off) ${pct}%)`;
 }
 
+function syncSegmentedControl(containerId, value, immediate = false) {
+  const wrap = $(containerId);
+  if (!wrap) return;
+  const thumb = wrap.querySelector('.ios-seg-thumb');
+  const hiddenInput = wrap.querySelector('input[type="hidden"]');
+  const btns = Array.from(wrap.querySelectorAll('.ios-seg-btn'));
+  let activeBtn = btns[0];
+  for (const b of btns) {
+    const match = b.dataset.segVal === String(value);
+    b.classList.toggle('active', match);
+    b.setAttribute('aria-checked', match ? 'true' : 'false');
+    if (match) activeBtn = b;
+  }
+  if (hiddenInput && activeBtn) {
+    hiddenInput.value = activeBtn.dataset.segVal;
+  }
+  if (thumb && activeBtn) {
+    const w = activeBtn.offsetWidth;
+    if (!w) return;
+    if (immediate) thumb.classList.add('no-anim');
+    thumb.style.width = `${w}px`;
+    thumb.style.transform = `translate3d(${activeBtn.offsetLeft - 3}px, 0, 0)`;
+    thumb.classList.add('is-visible');
+    if (immediate) {
+      void thumb.offsetWidth;
+      thumb.classList.remove('no-anim');
+    }
+  }
+}
+
+function updateStepperBounds(inputId) {
+  const inp = $(inputId);
+  const wrap = document.querySelector(`.ios-stepper[data-stepper-for="${inputId}"]`);
+  if (!inp || !wrap) return;
+  const val = Number(inp.value);
+  const min = Number(inp.min);
+  const max = Number(inp.max);
+  const dec = wrap.querySelector('[data-dir="-1"]');
+  const inc = wrap.querySelector('[data-dir="1"]');
+  if (dec) dec.disabled = !Number.isNaN(min) && val <= min;
+  if (inc) inc.disabled = !Number.isNaN(max) && val >= max;
+}
+
+function syncSearchClearButton(inputId) {
+  const inp = $(inputId);
+  const btn = document.querySelector(`.search-clear-btn[data-clear-for="${inputId}"]`);
+  if (!inp || !btn) return;
+  btn.classList.toggle('hidden', !String(inp.value || '').length);
+}
+
 function populateSettingsForm() {
   const s = store.settings;
   $('set-theme').value = s.theme;
@@ -2041,6 +2091,12 @@ function populateSettingsForm() {
   $('set-sb-url').value = s.supabase_url;
   $('set-sb-key').value = s.supabase_key;
   $('set-user-id').value = s.user_id;
+  updateStepperBounds('set-batch');
+  updateStepperBounds('set-sync-batch');
+  requestAnimationFrame(() => {
+    syncSegmentedControl('seg-theme', s.theme, true);
+    syncSegmentedControl('seg-sync-mode', s.sync_mode, true);
+  });
 }
 
 function saveSettingsFromForm(showHint = true) {
@@ -2511,10 +2567,30 @@ function wireEvents() {
   attachBottomBarTactilePress();
   const resyncNav = () => {
     updateNavIndicator(true);
-    requestAnimationFrame(() => updateNavIndicator(true));
+    requestAnimationFrame(() => {
+      updateNavIndicator(true);
+      if (currentPage === 'settings') {
+        syncSegmentedControl('seg-theme', $('set-theme').value, true);
+        syncSegmentedControl('seg-sync-mode', $('set-sync-mode').value, true);
+      }
+    });
   };
   window.addEventListener('resize', resyncNav);
   window.addEventListener('orientationchange', () => setTimeout(resyncNav, 120));
+
+  // Custom Apple clear (×) buttons for all 4 search bars
+  document.querySelectorAll('.search-clear-btn[data-clear-for]').forEach((btn) => {
+    const id = btn.dataset.clearFor;
+    const inp = $(id);
+    if (!inp) return;
+    inp.addEventListener('input', () => syncSearchClearButton(id));
+    btn.addEventListener('click', () => {
+      inp.value = '';
+      syncSearchClearButton(id);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+    });
+  });
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchPage(btn.dataset.page));
@@ -2924,8 +3000,59 @@ function wireEvents() {
     e.target.value = '';
   });
 
-  // Settings controls
-  $('set-theme').addEventListener('change', () => saveSettingsFromForm(true));
+  // Settings controls — iOS Segmented Controls, Steppers, Switches, Sliders & Key Toggle
+  document.querySelectorAll('#seg-theme .ios-seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.segVal;
+      if ($('set-theme').value === val) return;
+      syncSegmentedControl('seg-theme', val, false);
+      triggerHaptic(8);
+      saveSettingsFromForm(true);
+    });
+  });
+  document.querySelectorAll('#seg-sync-mode .ios-seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.segVal;
+      if ($('set-sync-mode').value === val) return;
+      syncSegmentedControl('seg-sync-mode', val, false);
+      triggerHaptic(8);
+      saveSettingsFromForm(true);
+    });
+  });
+  document.querySelectorAll('.ios-stepper[data-stepper-for]').forEach((wrap) => {
+    const inputId = wrap.dataset.stepperFor;
+    const step = Number(wrap.dataset.step) || 1;
+    const inp = $(inputId);
+    if (!inp) return;
+    const applyDelta = (dir) => {
+      const min = Number(inp.min) || 1;
+      const max = Number(inp.max) || 200;
+      const cur = Number(inp.value) || min;
+      const next = Math.max(min, Math.min(max, cur + dir * step));
+      if (next === cur) return;
+      inp.value = next;
+      updateStepperBounds(inputId);
+      triggerHaptic(8);
+      saveSettingsFromForm(true);
+    };
+    wrap.querySelectorAll('.stepper-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyDelta(Number(btn.dataset.dir)));
+    });
+    inp.addEventListener('change', () => {
+      const min = Number(inp.min) || 1;
+      const max = Number(inp.max) || 200;
+      const clamped = Math.max(min, Math.min(max, Number(inp.value) || min));
+      inp.value = clamped;
+      updateStepperBounds(inputId);
+      saveSettingsFromForm(true);
+    });
+  });
+  $('btn-toggle-sb-key').addEventListener('click', () => {
+    const inp = $('set-sb-key');
+    const isPwd = inp.type === 'password';
+    inp.type = isPwd ? 'text' : 'password';
+    $('btn-toggle-sb-key').textContent = isPwd ? '隐藏' : '显示';
+  });
   $('set-autospeak').addEventListener('change', () => {
     saveSettingsFromForm(false);
     triggerHaptic(8);
@@ -2959,8 +3086,8 @@ function wireEvents() {
       }
       // Force browser HTTP disk cache to revalidate all shell & JS module assets past GitHub Pages 10-min max-age
       const bustUrls = [
-        './', './index.html', './styles.css?v=25', './sw.js',
-        './js/app.js?v=25', './js/store.js', './js/anchor.js', './js/grammar.js',
+        './', './index.html', './styles.css?v=26', './sw.js',
+        './js/app.js?v=26', './js/store.js', './js/anchor.js', './js/grammar.js',
         './js/tts.js', './js/diff.js', './js/sm2.js', './js/morphology.js',
       ];
       await Promise.all(bustUrls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));

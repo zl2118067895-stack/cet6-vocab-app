@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=25" />
+  <link rel="stylesheet" href="./styles.css?v=26" />
 </head>
 <body>
   <div id="ios-toast" class="ios-toast hidden" role="status" aria-live="polite"></div>
@@ -198,7 +198,10 @@
           <span class="subtle-text hide-mobile">Ctrl+F 查词 · ↑↓ 切换 · Enter 发音</span>
         </div>
 
-        <input id="lookup-input" class="search-input" type="search" placeholder="输入英文单词或中文释义，实时检索全部 6,703 个六级词汇（如 adapt、原则、stationary）..." autocomplete="off" />
+        <div class="search-field">
+          <input id="lookup-input" class="search-input" type="search" placeholder="输入英文单词或中文释义，实时检索全部 6,703 个六级词汇（如 adapt、原则、stationary）..." autocomplete="off" />
+          <button type="button" class="search-clear-btn hidden" data-clear-for="lookup-input" aria-label="清除搜索">×</button>
+        </div>
 
         <div class="lookup-layout">
           <div class="lookup-list-col">
@@ -293,7 +296,10 @@
             <button class="filter-pill" data-filter="phonetic">音近</button>
             <button class="filter-pill" data-filter="both">形音俱近</button>
           </div>
-          <input id="conf-search" class="search-input compact-search" type="search" placeholder="搜索单词、释义或口诀..." autocomplete="off" />
+          <div class="search-field compact-search">
+            <input id="conf-search" class="search-input" type="search" placeholder="搜索单词、释义或口诀..." autocomplete="off" />
+            <button type="button" class="search-clear-btn hidden" data-clear-for="conf-search" aria-label="清除搜索">×</button>
+          </div>
         </div>
 
         <div id="conf-compare-panel" class="compare-panel hidden"></div>
@@ -331,7 +337,10 @@
             <button class="filter-pill" data-gfilter="writing">写作翻译</button>
             <button class="filter-pill" data-gfilter="unmastered">未掌握</button>
           </div>
-          <input id="grammar-search" class="search-input compact-search" type="search" placeholder="搜索语法、口诀或关键词..." autocomplete="off" />
+          <div class="search-field compact-search">
+            <input id="grammar-search" class="search-input" type="search" placeholder="搜索语法、口诀或关键词..." autocomplete="off" />
+            <button type="button" class="search-clear-btn hidden" data-clear-for="grammar-search" aria-label="清除搜索">×</button>
+          </div>
         </div>
 
         <div class="grammar-layout">
@@ -435,29 +444,39 @@
 
         <div class="section-card form-card">
           <div class="section-title">外观与学习</div>
-          <div class="form-row">
+          <div class="form-row form-row-inline">
             <label for="set-theme">界面主题</label>
-            <select id="set-theme">
-              <option value="light">浅色模式</option>
-              <option value="dark">深色模式</option>
-            </select>
+            <div id="seg-theme" class="ios-segmented" role="radiogroup" aria-label="界面主题">
+              <div class="ios-seg-thumb" aria-hidden="true"></div>
+              <button type="button" class="ios-seg-btn" data-seg-val="light" role="radio" aria-checked="false">浅色</button>
+              <button type="button" class="ios-seg-btn active" data-seg-val="dark" role="radio" aria-checked="true">深色</button>
+              <input id="set-theme" type="hidden" value="dark" />
+            </div>
           </div>
-          <div class="form-row">
+          <div class="form-row form-row-inline">
             <label for="set-batch">每组词数</label>
-            <input id="set-batch" type="number" min="5" max="200" value="10" />
+            <div class="ios-stepper" data-stepper-for="set-batch" data-step="5">
+              <button type="button" class="stepper-btn" data-dir="-1" aria-label="减少每组词数">−</button>
+              <input id="set-batch" class="stepper-input" type="number" inputmode="numeric" min="5" max="200" value="10" />
+              <button type="button" class="stepper-btn" data-dir="1" aria-label="增加每组词数">+</button>
+            </div>
           </div>
-          <div class="form-row">
+          <div class="form-row form-row-inline">
             <label for="set-sync-batch">自动推送频率（词）</label>
-            <input id="set-sync-batch" type="number" min="1" max="100" value="10" />
+            <div class="ios-stepper" data-stepper-for="set-sync-batch" data-step="1">
+              <button type="button" class="stepper-btn" data-dir="-1" aria-label="减少推送频率">−</button>
+              <input id="set-sync-batch" class="stepper-input" type="number" inputmode="numeric" min="1" max="100" value="10" />
+              <button type="button" class="stepper-btn" data-dir="1" aria-label="增加推送频率">+</button>
+            </div>
           </div>
         </div>
 
         <div class="section-card form-card">
           <div class="section-title">美式发音</div>
-          <div class="form-row">
+          <div class="form-row form-row-inline">
             <label for="set-autospeak">翻卡自动发音</label>
             <label class="checkbox-label">
-              <span>翻到新词或查词时自动朗读</span>
+              <span class="hide-mobile">翻到新词或查词时自动朗读</span>
               <span class="ios-switch">
                 <input id="set-autospeak" type="checkbox" checked />
                 <span class="ios-switch-track"></span>
@@ -486,31 +505,36 @@
 
         <div class="section-card form-card">
           <div class="section-title">云端同步</div>
-          <div class="form-row">
+          <div class="form-row form-row-inline">
             <label for="set-sync-mode">同步模式</label>
-            <select id="set-sync-mode">
-              <option value="auto">自动（有密钥时用 Supabase，否则本地存储）</option>
-              <option value="supabase">Supabase 云端模式</option>
-              <option value="local">仅本地离线存储</option>
-            </select>
+            <div id="seg-sync-mode" class="ios-segmented" role="radiogroup" aria-label="同步模式">
+              <div class="ios-seg-thumb" aria-hidden="true"></div>
+              <button type="button" class="ios-seg-btn active" data-seg-val="auto" role="radio" aria-checked="true">自动</button>
+              <button type="button" class="ios-seg-btn" data-seg-val="supabase" role="radio" aria-checked="false">云端</button>
+              <button type="button" class="ios-seg-btn" data-seg-val="local" role="radio" aria-checked="false">仅本地</button>
+              <input id="set-sync-mode" type="hidden" value="auto" />
+            </div>
           </div>
           <div class="form-row">
             <label for="set-sb-url">SUPABASE_URL</label>
-            <input id="set-sb-url" type="url" placeholder="https://your-project.supabase.co" />
+            <input id="set-sb-url" type="url" placeholder="https://your-project.supabase.co" autocomplete="off" />
           </div>
           <div class="form-row">
             <label for="set-sb-key">SUPABASE_KEY</label>
-            <input id="set-sb-key" type="password" placeholder="Supabase anon key" />
+            <div class="password-field">
+              <input id="set-sb-key" type="password" placeholder="Supabase publishable / anon key" autocomplete="off" />
+              <button type="button" id="btn-toggle-sb-key" class="pwd-eye-btn" title="显示或隐藏密钥" aria-label="显示或隐藏密钥">显示</button>
+            </div>
           </div>
           <div class="form-row">
             <label for="set-user-id">同步用户 ID</label>
-            <input id="set-user-id" type="text" placeholder="手机和电脑填相同 ID 即可互通进度" />
+            <input id="set-user-id" type="text" placeholder="手机和电脑填相同 ID 即可互通进度" autocomplete="off" />
           </div>
         </div>
 
         <div class="save-bar">
           <div class="save-bar-left">
-            <span id="app-version-tag" class="version-pill">v24</span>
+            <span id="app-version-tag" class="version-pill">v26</span>
             <span id="settings-hint" class="muted-text"></span>
           </div>
           <div class="btn-row">
@@ -573,7 +597,10 @@
           <button class="filter-pill" data-sfilter="wrong">错词优先</button>
           <button class="filter-pill" data-sfilter="due">待重学</button>
         </div>
-        <input id="studied-search" class="search-input compact-search" type="search" placeholder="搜索已学英文或中文..." autocomplete="off" />
+        <div class="search-field compact-search">
+          <input id="studied-search" class="search-input" type="search" placeholder="搜索已学英文或中文..." autocomplete="off" />
+          <button type="button" class="search-clear-btn hidden" data-clear-for="studied-search" aria-label="清除搜索">×</button>
+        </div>
       </div>
 
       <div class="btn-row">
@@ -620,6 +647,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=25"></script>
+  <script type="module" src="./js/app.js?v=26"></script>
 </body>
 </html>

@@ -2901,14 +2901,21 @@ function wireEvents() {
   });
 
   // Utility Sheet (Sync & Settings) controls
-  $('btn-utility-menu').addEventListener('click', () => {
-    if (utilityState.open) closeUtilityModal();
-    else openUtilityModal();
-  });
-  $('utility-close').addEventListener('click', closeUtilityModal);
-  $('utility-modal').addEventListener('click', (e) => {
-    if (e.target === $('utility-modal')) closeUtilityModal();
-  });
+  const utilBtn = $('btn-utility-menu');
+  if (utilBtn) {
+    utilBtn.addEventListener('click', () => {
+      if (utilityState.open) closeUtilityModal();
+      else openUtilityModal();
+    });
+  }
+  const utilClose = $('utility-close');
+  if (utilClose) utilClose.addEventListener('click', closeUtilityModal);
+  const utilModal = $('utility-modal');
+  if (utilModal) {
+    utilModal.addEventListener('click', (e) => {
+      if (e.target === utilModal) closeUtilityModal();
+    });
+  }
   document.querySelectorAll('#seg-utility-tab .ios-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const val = btn.dataset.segVal;
@@ -3610,6 +3617,24 @@ function wireEvents() {
 
 // --- Bootstrap ---
 async function init() {
+  // Auto-recover if browser served stale cached index.html alongside newer app.js
+  if (!$('btn-utility-menu') || !$('utility-modal')) {
+    try {
+      if (!sessionStorage.getItem('cet6_html_bust_v33')) {
+        sessionStorage.setItem('cet6_html_bust_v33', '1');
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        await fetch('./index.html', { cache: 'reload' }).catch(() => {});
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('_v', APP_VERSION);
+        window.location.replace(nextUrl.toString());
+        return;
+      }
+    } catch (_) {}
+  }
+
   applyTheme(store.settings.theme);
   tts.configure({ ttsRate: store.settings.tts_rate, ttsPauseSec: store.settings.tts_pause_sec });
   wireEvents();
